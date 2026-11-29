@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="">
-  <meta name="description" content="从模板复制一份草稿，在浏览器里修改、预览并下载。">
+  <meta name="description" content="从模板复制一份草稿，在浏览器里修改、预览，或用自己的模型接口改游戏。">
   <title>开发 · OpenGame</title>
   <link rel="icon" href="/design-system/brand/favicon.svg">
   <link rel="stylesheet" href="/design-system/ui.css">
@@ -38,6 +38,7 @@
       <button type="button" role="tab" data-pane="files">文件</button>
       <button type="button" role="tab" data-pane="code" aria-selected="true">代码</button>
       <button type="button" role="tab" data-pane="preview">预览</button>
+      <button type="button" role="tab" data-pane="agent">助手</button>
     </div>
     <p id="studio-missing" class="studio__missing" hidden></p>
     <div id="studio-confirm" class="studio__confirm" hidden></div>
@@ -66,6 +67,48 @@
         <h2 id="preview-heading">预览</h2>
         <iframe id="preview-frame" title="游戏预览" sandbox="allow-scripts allow-pointer-lock" credentialless referrerpolicy="no-referrer" allow="autoplay; fullscreen; gamepad"></iframe>
         <p id="preview-error" class="studio__hint" hidden></p>
+      </section>
+      <section class="studio__agent" data-pane-panel="agent" aria-labelledby="agent-heading">
+        <h2 id="agent-heading">助手</h2>
+        <p class="studio__hint">密钥只留在这台浏览器，不会记到网站上。</p>
+        <div class="studio-model">
+          <label class="ui-field" for="model-profile">正在使用
+            <select id="model-profile" class="ui-input"></select>
+          </label>
+          <button id="model-manage" class="ui-button ui-button--ghost" type="button" aria-expanded="false" aria-controls="model-editor">管理模型</button>
+        </div>
+        <form id="model-editor" class="studio-model-editor" hidden>
+          <label class="ui-field" for="model-name">名称
+            <input id="model-name" class="ui-input" name="name" maxlength="40" autocomplete="off" required>
+          </label>
+          <label class="ui-field" for="model-provider">服务
+            <select id="model-provider" class="ui-input" name="provider"></select>
+          </label>
+          <label class="ui-field" for="model-id">模型编号
+            <input id="model-id" class="ui-input" name="model" maxlength="128" autocomplete="off" spellcheck="false">
+          </label>
+          <label class="ui-field studio-base" id="model-base-field" for="model-base" hidden>接口地址
+            <input id="model-base" class="ui-input" name="baseUrl" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://api.siliconflow.cn/v1">
+          </label>
+          <label class="ui-field" for="model-key">密钥
+            <input id="model-key" class="ui-input" name="apiKey" type="password" maxlength="512" autocomplete="off" spellcheck="false">
+          </label>
+          <p id="model-key-note" class="studio__hint"></p>
+          <div class="studio-model-actions">
+            <button class="ui-button ui-button--primary" type="submit" disabled>保存到这台浏览器</button>
+            <button id="model-new" class="ui-button ui-button--ghost" type="button">再添加一个</button>
+            <button id="model-delete" class="ui-button ui-button--ghost" type="button" hidden>删除</button>
+          </div>
+          <p id="model-form-error" class="studio__hint" role="alert"></p>
+        </form>
+        <div id="agent-log" class="studio-log" role="log"></div>
+        <form id="agent-form" class="studio-agent-form">
+          <label class="ui-field" for="agent-input">想改什么
+            <textarea id="agent-input" class="ui-input" rows="3" placeholder="例如：碰到边界就结束这一局"></textarea>
+          </label>
+          <button id="agent-send" class="ui-button ui-button--primary" type="submit" disabled>发送</button>
+          <button id="agent-stop" class="ui-button ui-button--ghost" type="button" hidden>停止</button>
+        </form>
       </section>
     </div>
   </div>

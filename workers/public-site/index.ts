@@ -1,4 +1,5 @@
 import { bundleOrigin, bundlePrefix, bundleRoute, maxBundleBytes } from './constants.mjs';
+import { handleModelProxy } from './model-proxy.mjs';
 
 export interface CatalogGame {
   id: string;
@@ -120,6 +121,7 @@ async function notFound(request: Request, env: Env, url: URL) {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
+    if (url.pathname === '/api/model' || url.pathname === '/api/model/') return handleModelProxy(request);
     const bundle = bundlePath.exec(url.pathname);
     if (bundle) return proxyBundle(request, env, url, bundle[1]);
     if (playerPath.test(url.pathname)) return shell(request, env, url, '/player.html', 'Player is unavailable');

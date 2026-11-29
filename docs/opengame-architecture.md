@@ -87,7 +87,7 @@ Web sharing creates a snapshot. Later source edits do not update that snapshot a
 
 ## Public play site
 
-Validation, capture, and agent connection stay on the machine running OpenGame. The optional [Cloudflare public play site](cloudflare-public-site.md) is a separate static deployment: a Worker serves the template gallery, the games whose source is already in this checkout, and on-demand playback of the public catalog bundles. A visitor can also copy a template into a draft stored in that browser, edit the files, preview them in a sandboxed frame, and download a zip. It does not run the local Studio, MCP, local agents, browser capture, media generation, or cloud project sync.
+Validation, capture, and the local agent connection stay on the machine running OpenGame. The optional [Cloudflare public play site](cloudflare-public-site.md) is a separate deployment: a Worker serves the template gallery, the games whose source is already in this checkout, and on-demand playback of the public catalog bundles. A visitor can copy a template into a draft stored in that browser, edit the files, preview them in a sandboxed frame, and download a zip. The remix page can also ask a browser assistant to read and write that draft. The model key stays in the browser, and the Worker only proxies the chat request to an allowlisted provider. It does not run the local Studio, MCP, local agents, Puppeteer play-testing, browser capture, media generation, or cloud project sync.
 
 ## Stack and extension points
 

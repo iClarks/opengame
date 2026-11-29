@@ -4,6 +4,7 @@ import { buildPreviewDocument, decodeText, isTextPath, previewSandbox } from './
 import {
   addFile, chooseDraft, createDraft, memoryRepository, openDraftRepository, removeFile, safeDraftPath, withFileText,
 } from './drafts.mjs';
+import { mountAssistant } from './assistant.js';
 
 const galleryKey = 'opengame.gallery';
 const messages = {
@@ -190,13 +191,15 @@ function renderPreview() {
   }
 }
 
+let persistQueue = Promise.resolve();
 function persist() {
   const snapshot = draft;
-  return repo.put(snapshot).then(() => {
-    if (usingMemory) setStatus('已写在这次打开的页面里。这台浏览器保存不了草稿。');
+  persistQueue = persistQueue.catch(() => {}).then(() => repo.put(snapshot)).then(() => {
+    if (usingMemory && snapshot === draft) setStatus('已写在这次打开的页面里。这台浏览器保存不了草稿。');
   }).catch(error => {
-    setStatus(explain(error));
+    if (snapshot === draft) setStatus(explain(error));
   });
+  return persistQueue;
 }
 
 function schedule() {
@@ -208,14 +211,48 @@ function schedule() {
   }, 400);
 }
 
-function flush() {
+function commitDraft() {
   if (!draft) return;
   if (timer) {
     clearTimeout(timer);
     timer = 0;
   }
   void persist();
-  if (renderPreview()) setStatus('已保存，预览已更新。');
+}
+
+function flush() {
+  commitDraft();
+  if (draft && renderPreview()) setStatus('已保存，预览已更新。');
+}
+
+function applyAssistantDraft(next, path) {
+  draft = next;
+  const file = current && draft.files.find(entry => entry.name === current);
+  if (file && isTextPath(current)) {
+    const text = decodeText(file.data);
+    if (editor.value !== text) {
+      editor.value = text;
+      renderGutter();
+    }
+    codeRow.hidden = false;
+    binaryNote.hidden = true;
+  }
+  renderTree();
+  void persist();
+  if (renderPreview()) setStatus(path ? `已写入 ${path}，预览已更新。` : '助手已改完，预览已更新。');
+}
+
+function setAssistantBusy(busy) {
+  editor.readOnly = busy;
+  titleInput.readOnly = busy;
+  newFileForm.querySelector('button').disabled = busy;
+  newFileForm.elements.name.disabled = busy;
+  deleteButton.disabled = busy || !current || current === draft?.entry;
+  downloadButton.disabled = busy || !draft;
+  refreshButton.disabled = busy || !draft;
+  recopyButton.disabled = busy;
+  if (busy) draftSelect.disabled = true;
+  else if (template) void refreshDraftList();
 }
 
 async function refreshDraftList() {
@@ -445,6 +482,13 @@ addEventListener('pagehide', () => {
     timer = 0;
     void persist();
   }
+});
+
+mountAssistant({
+  getDraft: () => draft,
+  commitDraft,
+  applyDraft: applyAssistantDraft,
+  setBusy: setAssistantBusy,
 });
 
 start().catch(error => {

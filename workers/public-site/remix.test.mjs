@@ -115,4 +115,17 @@ test('the remix page is sandboxed and the play page is unchanged', async () => {
   assert.match(player, /sandbox="allow-scripts allow-same-origin/);
   assert.match(gallery, /\/remix\//);
   assert.match(gallery, /开发/);
+  const home = await readFile(path.join(here, 'site/index.html'), 'utf8');
+  assert.match(home, /model key/i);
+  assert.match(remix, /data-pane="agent"/);
+  assert.match(remix, /密钥只留在这台浏览器/);
+  assert.doesNotMatch(remix, /api\.openai\.com|api\.anthropic\.com|generativelanguage\.googleapis\.com/);
+  const assistant = await readFile(path.join(here, 'site/assistant.js'), 'utf8');
+  const agent = await readFile(path.join(here, 'agent.mjs'), 'utf8');
+  const build = await readFile(path.join(here, 'build.mjs'), 'utf8');
+  assert.match(assistant, /runAgentTurn/);
+  assert.doesNotMatch(assistant, /api\.openai\.com|api\.anthropic\.com/);
+  assert.match(agent, /\/api\/model/);
+  assert.doesNotMatch(agent, /api\.openai\.com/);
+  for (const name of ['assistant.js', 'agent.mjs', 'models.mjs', 'model-proxy.mjs']) assert.match(build, new RegExp(name));
 });
