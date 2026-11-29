@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-motion-ui>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="">
+  <meta name="description" content="从模板复制一份草稿，在浏览器里修改、预览并下载。">
+  <title>开发 · OpenGame</title>
+  <link rel="icon" href="/design-system/brand/favicon.svg">
+  <link rel="stylesheet" href="/design-system/ui.css">
+  <link rel="stylesheet" href="/site.css">
+  <script src="/design-system/theme.js"></script>
+</head>
+<body data-page="remix">
+  <a class="skip-link ui-button" href="#file-tree">跳到文件</a>
+  <div class="studio">
+    <header class="studio__bar">
+      <a class="ui-button ui-button--ghost" id="studio-back" href="/">全部游戏</a>
+      <input id="studio-title" class="studio-title" aria-label="草稿名称" autocomplete="off" spellcheck="false" disabled>
+      <p id="studio-status" class="studio__status" role="status">正在打开草稿…</p>
+      <progress id="studio-progress" class="ui-progress" hidden></progress>
+      <label class="ui-field ui-field--compact" for="draft-select">草稿
+        <select id="draft-select" class="ui-input" disabled></select>
+      </label>
+      <label class="ui-field ui-field--compact" for="theme">外观
+        <select id="theme" class="ui-input" data-theme-select>
+          <option value="system">跟随系统</option>
+          <option value="light">浅色</option>
+          <option value="dark">深色</option>
+        </select>
+      </label>
+      <a class="ui-button ui-button--ghost" id="studio-play" href="/">试玩原版</a>
+      <button id="studio-refresh" class="ui-button ui-button--ghost" type="button" disabled>刷新预览</button>
+      <button id="studio-recopy" class="ui-button ui-button--ghost" type="button">再复制一份</button>
+      <button id="studio-download" class="ui-button ui-button--primary" type="button" disabled>下载</button>
+    </header>
+    <div class="studio-switch" role="tablist" aria-label="开发面板">
+      <button type="button" role="tab" data-pane="files">文件</button>
+      <button type="button" role="tab" data-pane="code" aria-selected="true">代码</button>
+      <button type="button" role="tab" data-pane="preview">预览</button>
+    </div>
+    <p id="studio-missing" class="studio__missing" hidden></p>
+    <div id="studio-confirm" class="studio__confirm" hidden></div>
+    <div class="studio__panes" id="studio-panes" hidden>
+      <section class="studio__files" data-pane-panel="files" aria-labelledby="files-heading">
+        <h2 id="files-heading">文件</h2>
+        <div id="file-tree"></div>
+        <form id="new-file" class="studio-new-file">
+          <label class="ui-field" for="new-file-name">新文件
+            <input id="new-file-name" class="ui-input" name="name" placeholder="notes.txt" autocomplete="off" spellcheck="false">
+          </label>
+          <button class="ui-button ui-button--ghost" type="submit">创建</button>
+        </form>
+        <p class="studio__hint">草稿只保存在这台浏览器里。清除网站数据会一起删掉。</p>
+        <button id="delete-file" class="ui-button ui-button--ghost" type="button" hidden>删除此文件</button>
+      </section>
+      <section class="studio__code is-active" data-pane-panel="code" aria-labelledby="editor-label">
+        <h2 id="editor-label">代码</h2>
+        <div class="studio-code" id="studio-code">
+          <pre class="studio-gutter" id="editor-gutter" aria-hidden="true">1</pre>
+          <textarea id="editor" aria-labelledby="editor-label" spellcheck="false" autocomplete="off" autocapitalize="off" wrap="off"></textarea>
+        </div>
+        <p id="editor-binary" class="studio__hint" hidden>这是二进制文件，不能在这里改。它会留在预览和下载里。</p>
+      </section>
+      <section class="studio__preview" data-pane-panel="preview" aria-labelledby="preview-heading">
+        <h2 id="preview-heading">预览</h2>
+        <iframe id="preview-frame" title="游戏预览" sandbox="allow-scripts allow-pointer-lock" credentialless referrerpolicy="no-referrer" allow="autoplay; fullscreen; gamepad"></iframe>
+        <p id="preview-error" class="studio__hint" hidden></p>
+      </section>
+    </div>
+  </div>
+  <noscript>在浏览器里开发需要 JavaScript。</noscript>
+  <script type="module" src="/studio.js"></script>
+</body>
+</html>

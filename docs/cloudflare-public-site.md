@@ -1,6 +1,6 @@
 # Cloudflare public play site
 
-This deployment publishes a browser catalog of OpenGame templates. It is the public site for a custom domain such as `game.loohcs.com`. It is not the local Studio.
+This deployment publishes a browser catalog of OpenGame templates and a browser remix editor. It is the public site for a custom domain such as `game.loohcs.com`. It is not the local Studio.
 
 The Worker name is `opengame`. Configuration lives in `workers/public-site/wrangler.jsonc`. The build writes `dist/cloudflare/`, which is gitignored. Catalog zip files are not uploaded with the Worker.
 
@@ -9,14 +9,27 @@ The Worker name is `opengame`. Configuration lives in `workers/public-site/wrang
 - Browse every template card, cover, title, and description from `templates/games`.
 - Play the games whose `index.html` is already in this checkout. Those files are copied into the deployment.
 - Play a catalog-only game by downloading its published zip from `https://releases.open-design.ai/open-game/games/objects/<sha256>.zip`. The Worker proxies that object only when the hash is in `templates/game-downloads.json`. The browser checks the size and SHA-256, unpacks the zip, and plays it from a same-origin cache.
+- Start **开发** from a gallery card or a play page. That copies the template into a draft, opens a file tree and code editor, previews the draft, and downloads a zip.
 
-Included games are served from `/games/<id>/`. Catalog downloads use `/catalog-bundles/<sha256>.zip` and then `/bundle/<id>/…` inside the browser. The gallery is `/`. A player shell is `/play/<id>`.
+Included games are served from `/games/<id>/`. Catalog downloads use `/catalog-bundles/<sha256>.zip` and then `/bundle/<id>/…` inside the browser. The gallery is `/`. A player shell is `/play/<id>`. The remix studio is `/remix/<id>`.
+
+## Develop in the browser
+
+**开发** copies the template. It does not edit the shared files under `/games/<id>/`. The draft lives in this browser's IndexedDB database `opengame-remix`. Reloading `/remix/<id>?draft=<id>` opens the same draft. There is no account and no cloud copy. Clearing site data for the hostname deletes the drafts.
+
+The studio page is in Chinese. It has a file tree, a text editor, and a preview. Text files (HTML, CSS, JavaScript, JSON, SVG, Markdown) can be edited. Binary files stay in the draft and are included in the preview and the zip. **下载** saves `<template-id>-remix.zip`. **再复制一份** starts another draft and leaves the current one in place.
+
+The preview iframe is sandboxed as `allow-scripts allow-pointer-lock`. It does not set `allow-same-origin`, so game code cannot read the parent page, its cookies, or its storage. The preview document also sends a Content Security Policy that allows only inline code and `data:` / `blob:` assets. Relative image and file paths in the draft are rewritten to those data URLs. The play page is different on purpose: `/play/<id>` still uses a same-origin iframe so an unmodified template can load its own files.
+
+Every included game (the ones copied into `/games/<id>/`) can be remixed from that file list. Catalog games use the same unzip path as Play: the studio downloads the published zip, checks it, and stores the unpacked files as a draft. A draft whose mapped assets are larger than 48 MiB can still be edited and downloaded, but the preview tells you it does not fit. Very large bundles can also fail to fit in browser storage. The four bundles larger than 25 MiB are the ones most likely to hit that limit.
+
+Drafts are not projects in the local Studio. Agents, capture, trailers, media generation, and publishing are unchanged.
 
 ## What still needs OpenGame on a computer
 
-The Node server, Studio UI, saved projects, stdio MCP, local agents, the cloud bridge, Puppeteer or Chrome capture, trailers, FFmpeg, media generation, multiplayer rooms, and platform publishing (WeChat, TikTok, Douyin) do not run on this Worker. Those features need the [local setup](opengame-setup.md) or the [Docker deployment](../deploy/README.md). A published play link is a snapshot of a template; it does not create or save a project.
+The Node server, Studio UI, stdio MCP, local agents, the cloud bridge, Puppeteer or Chrome capture, trailers, FFmpeg, media generation, multiplayer rooms, and platform publishing (WeChat, TikTok, Douyin) do not run on this Worker. Those features need the [local setup](opengame-setup.md) or the [Docker deployment](../deploy/README.md). A published play link is a snapshot of a template. A remix draft stays in the browser that created it.
 
-Games run in a same-origin iframe so their relative files and the catalog cache can load. This is a public catalog, not a locked third-party sandbox.
+Playable templates run in a same-origin iframe so their relative files and the catalog cache can load. Remix previews do not. See [Develop in the browser](#develop-in-the-browser).
 
 ## Why Workers static assets
 
@@ -56,7 +69,7 @@ The command writes `dist/cloudflare/` and prints counts for included games and c
 Check the packaging without publishing:
 
 ```sh
-node --experimental-strip-types --test workers/public-site/public-site.test.mjs
+node --experimental-strip-types --test workers/public-site/public-site.test.mjs workers/public-site/remix.test.mjs
 ```
 
 Preview on this machine:
@@ -107,9 +120,10 @@ If the script name `opengame` is already used in the account, rename `name` in `
 | --- | --- |
 | `/` | Gallery |
 | `/play/<id>` | Player shell |
+| `/remix/<id>` | Browser remix studio. `?draft=<id>` selects a saved draft |
 | `/games/<id>/` | An included game |
 | `/covers/<id>.webp` | Cover for a catalog-only game |
-| `/catalog.json` | Gallery data generated by the build |
+| `/catalog.json` | Gallery data generated by the build. Included games list their copied files |
 | `/catalog-bundles/<sha256>.zip` | Proxied public catalog object |
 | anything else | `404.html` |
 

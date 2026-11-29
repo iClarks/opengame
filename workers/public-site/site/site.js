@@ -119,7 +119,12 @@ function initGallery() {
         const source = document.createElement('span');
         source.className = game.mode === 'static' ? 'ui-badge ui-badge--accent' : 'ui-badge';
         source.textContent = game.mode === 'static' ? 'Included' : `Download${game.bytes ? ` · ${formatBytes(game.bytes)}` : ''}`;
-        meta.append(genreBadge, source);
+        const develop = document.createElement('a');
+        develop.className = 'ui-button ui-button--ghost ui-button--sm game-card__develop';
+        develop.href = `/remix/${encodeURIComponent(game.id)}`;
+        develop.textContent = '开发';
+        develop.setAttribute('aria-label', `开发 ${title}`);
+        meta.append(genreBadge, source, develop);
         item.append(link, summary, meta);
         grid.append(item);
       });
@@ -232,6 +237,12 @@ function initPlayer() {
     }
     const label = textOf(game, 'title');
     title.textContent = label;
+    const develop = document.querySelector('#player-develop');
+    if (develop) {
+      develop.hidden = false;
+      develop.href = `/remix/${encodeURIComponent(game.id)}`;
+      develop.setAttribute('aria-label', `开发 ${label}`);
+    }
     if (label !== game.title) title.lang = 'zh-CN';
     document.title = `${label} · OpenGame`;
     frame.title = `${label} game`;
