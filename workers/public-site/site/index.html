@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en" data-motion-ui>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="">
+  <meta name="description" content="Play the OpenGame template catalog in the browser.">
+  <title>Play mini-games · OpenGame</title>
+  <link rel="icon" href="/design-system/brand/favicon.svg">
+  <link rel="stylesheet" href="/design-system/ui.css">
+  <link rel="stylesheet" href="/site.css">
+  <script src="/design-system/theme.js"></script>
+</head>
+<body data-page="gallery">
+  <a class="skip-link ui-button" href="#content">Skip to games</a>
+  <div class="site-wrap">
+    <header class="site-header">
+      <a class="site-brand" href="/">
+        <img src="/design-system/brand/favicon.svg" width="28" height="28" alt="">
+        OpenGame
+      </a>
+      <label class="ui-field ui-field--compact" for="theme">Appearance
+        <select id="theme" class="ui-input" data-theme-select>
+          <option value="system">System</option>
+          <option value="light">Light</option>
+          <option value="dark">Dark</option>
+        </select>
+      </label>
+    </header>
+    <main>
+      <div class="site-intro">
+        <h1 id="content" tabindex="-1">Play mini-games</h1>
+        <p>Included games open immediately. Download games are fetched from the public catalog when you play them, then run in this browser.</p>
+      </div>
+      <search>
+        <form id="game-filters" class="site-filters">
+          <label class="ui-field" for="game-query">Search games
+            <input id="game-query" class="ui-input" type="search" name="q" autocomplete="off" placeholder="Title, genre, or style">
+          </label>
+          <label class="ui-field ui-field--compact" for="game-genre">Genre
+            <select id="game-genre" class="ui-input" name="genre">
+              <option value="">All genres</option>
+            </select>
+          </label>
+          <button id="game-clear" class="ui-button ui-button--ghost" type="button" hidden>Clear</button>
+        </form>
+      </search>
+      <p id="game-count" class="site-count" aria-live="polite">Loading games…</p>
+      <p id="game-empty" class="ui-empty" hidden>No games match this search.</p>
+      <ul id="game-grid" class="game-grid" role="list"></ul>
+      <footer class="site-footer">
+        <p>Creating a game, remixing a project, and connecting an agent run in OpenGame on your computer. <a class="ui-text-link" href="https://github.com/iClarks/opengame/blob/main/docs/opengame-setup.md">Set up OpenGame locally</a></p>
+        <details>
+          <summary>What this site does not run</summary>
+          <p class="site-note">The Studio editor, saved projects, local agents, capture, trailers, and multiplayer rooms stay on the machine running OpenGame. This page serves the template catalog and plays those games in the browser.</p>
+        </details>
+      </footer>
+    </main>
+  </div>
+  <noscript>Playing the catalog needs JavaScript. Included games can still be opened from their /games/ folders.</noscript>
+  <script type="module" src="/site.js"></script>
+</body>
+</html>

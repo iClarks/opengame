@@ -85,6 +85,10 @@ Browser automation here is performed by the application's isolated headless brow
 
 Web sharing creates a snapshot. Later source edits do not update that snapshot automatically. Gameplay trailers are separate editable video projects; they do not replace the game source. The local `openmotion_game_publish` operation registers a game in the local catalog. Product distribution to TikTok, WeChat and Douyin uses the corresponding platform release integration rather than changing that MCP operation's meaning.
 
+## Public play site
+
+Creating, remixing, validation, capture, and agent connection stay on the machine running OpenGame. The optional [Cloudflare public play site](cloudflare-public-site.md) is a separate static deployment: a Worker serves the template gallery, the games whose source is already in this checkout, and on-demand playback of the public catalog bundles. It does not run Studio, MCP, local agents, browser capture, media generation, or owned-project editing.
+
 ## Stack and extension points
 
 The source uses Node.js and TypeScript for application services; React, Vite, Tailwind CSS and Zustand for Studio; browser HTML/CSS/JavaScript for playable games; and Chrome plus FFmpeg/ffprobe for capture and video delivery. Dependency pins are in [package.json](../package.json), [package-lock.json](../package-lock.json) and the [runtime lock](../scripts/runtime-lock.json).

@@ -304,6 +304,7 @@ const presenterTechFiles = [
 
 const localReadmeResourceFiles = [
   'docs/opengame-architecture.md',
+  'docs/cloudflare-public-site.md',
   'docs/readme/opengame/diagrams/generate.py',
   'docs/readme/opengame/diagrams/creation-stack.ja.svg',
   'docs/readme/opengame/diagrams/creation-stack.svg',

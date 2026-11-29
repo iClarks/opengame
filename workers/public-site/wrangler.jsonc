@@ -1,0 +1,18 @@
+{
+  // Public play site for game.loohcs.com. Do not add a route or custom domain here:
+  // `wrangler deploy` would try to bind DNS. Attach the hostname after deploy.
+  "name": "opengame",
+  "main": "index.ts",
+  "compatibility_date": "2026-11-29",
+  "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "head_sampling_rate": 1 },
+    "traces": { "enabled": true, "head_sampling_rate": 0.01 }
+  },
+  "assets": {
+    "directory": "../../dist/cloudflare",
+    "binding": "ASSETS",
+    "html_handling": "auto-trailing-slash"
+  }
+}

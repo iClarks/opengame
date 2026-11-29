@@ -67,6 +67,8 @@
 - [Timeline interaction regression matrix](testing/timeline-interactions.md)
 - [Tracking integration and agent task template](../tracking/INTEGRATION.md)
 
+- [Cloudflare public play site](cloudflare-public-site.md): browser catalog and playable templates on Workers static assets.
+
 ## 分发与验证
 
 npm、插件 ZIP 和完整 ZIP 共用 `scripts/distribution.ts` 的文件清单，文档必须逐项批准；源码仓库的存在不表示应当随包发送。运行时必须保留 Skill 引用、MCP 契约和许可证。工程、用户配置、凭据、构建日志与验收媒体留在包外。

@@ -437,3 +437,6 @@ desktop/build/icon.ico
 /library/game-previews/ultimate-stress-box.mp4
 /library/game-previews/whack-a-mole-2d.mp4
 /library/game-previews/wooden-puzzle-pack.mp4
+
+# Local Wrangler dev and dry-run state.
+.wrangler/
