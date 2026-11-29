@@ -106,3 +106,7 @@ To deploy OpenMotion as a cloud or team control plane behind a TLS reverse proxy
 1. Set `MOTION_PUBLIC_ORIGIN` (and optional `MOTION_ALLOWED_HOSTS`) in `deploy/.env`.
 2. Start with `docker compose -f docker-compose.cloud.yml up -d`.
 3. Generate scoped Streamable HTTP MCP tokens (`om_mcp_*`) in **Settings -> Local Agents -> Runtimes & Cloud Bridge** for remote Agents, or generate bridge tokens (`om_brg_*`) so macOS, Windows, and Linux workstations connect local Agents outbound over SSE.
+
+## Public play site
+
+This container runs the full local Studio. A browser catalog for Cloudflare Workers is separate and does not replace it. See [Cloudflare public play site](../docs/cloudflare-public-site.md).

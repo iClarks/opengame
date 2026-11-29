@@ -67,6 +67,8 @@ jobs:
         run: |
           node --test tests/publish-template-catalog.test.mjs
           node --test --test-skip-pattern="^the scanner opens the nested application" tests/release-scan.test.mjs
+      - name: Check the Cloudflare public play site
+        run: node --experimental-strip-types --test workers/public-site/public-site.test.mjs
       - name: Install locked dependencies
         if: steps.scope.outputs.full == 'true'
         run: npm ci --no-audit --no-fund
