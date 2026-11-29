@@ -129,9 +129,13 @@ async function copyDesignSystem(root, outDir) {
 async function copySiteFiles(outDir) {
   const site = path.join(here, 'site');
   for (const name of await readdir(site)) {
-    await copyFile(path.join(site, name), path.join(outDir, name));
+    const source = path.join(site, name);
+    if (!(await stat(source)).isFile()) continue;
+    await copyFile(source, path.join(outDir, name));
   }
-  await copyFile(path.join(here, 'unzip.mjs'), path.join(outDir, 'unzip.mjs'));
+  for (const name of ['unzip.mjs', 'zip-store.mjs', 'preview.mjs', 'drafts.mjs']) {
+    await copyFile(path.join(here, name), path.join(outDir, name));
+  }
 }
 
 export async function buildPublicSite({ root = repoRoot, outDir = path.join(repoRoot, 'dist/cloudflare') } = {}) {
@@ -149,6 +153,7 @@ export async function buildPublicSite({ root = repoRoot, outDir = path.join(repo
       let gameSkipped = 0;
       const coverName = game.coverFile ? path.basename(game.coverFile) : '';
       let cover = '';
+      const copiedNames = [];
       if (game.mode === 'static') {
         const target = path.join(staging, 'games', game.id);
         await mkdir(target, { recursive: true });
@@ -172,6 +177,7 @@ export async function buildPublicSite({ root = repoRoot, outDir = path.join(repo
           const destination = path.join(target, entry.relative);
           await mkdir(path.dirname(destination), { recursive: true });
           await writeFile(destination, data);
+          copiedNames.push(entry.relative);
           files += 1;
           bytes += data.byteLength;
         }
@@ -208,7 +214,7 @@ export async function buildPublicSite({ root = repoRoot, outDir = path.join(repo
         cover,
         mode: game.mode,
         ...(gameSkipped ? { skippedLfs: gameSkipped } : {}),
-        ...(game.mode === 'bundle' ? { sha256: game.sha256, bytes: game.bytes } : {}),
+        ...(game.mode === 'static' ? { files: copiedNames.sort() } : { sha256: game.sha256, bytes: game.bytes }),
       });
     }
     const catalog = {
@@ -219,21 +225,11 @@ export async function buildPublicSite({ root = repoRoot, outDir = path.join(repo
       games: catalogGames.sort((a, b) => Number(b.mode === 'static') - Number(a.mode === 'static') || a.title.localeCompare(b.title)),
     };
     await writeFile(path.join(staging, 'catalog.json'), JSON.stringify(catalog));
-    await writeFile(path.join(staging, '_headers'), [
-      '/sw.js',
-      '  Cache-Control: no-cache',
-      '/site.js',
-      '  Cache-Control: no-cache',
-      '/unzip.mjs',
-      '  Cache-Control: no-cache',
-      '/catalog.json',
-      '  Cache-Control: no-cache',
-      '/player.html',
-      '  Cache-Control: no-cache',
-      '/index.html',
-      '  Cache-Control: no-cache',
-      '',
-    ].join('\n'));
+    const noCache = [
+      '/sw.js', '/site.js', '/studio.js', '/unzip.mjs', '/zip-store.mjs', '/preview.mjs', '/drafts.mjs',
+      '/catalog.json', '/player.html', '/remix.html', '/index.html',
+    ];
+    await writeFile(path.join(staging, '_headers'), noCache.flatMap(file => [file, '  Cache-Control: no-cache']).concat('').join('\n'));
     await rm(outDir, { recursive: true, force: true });
     await mkdir(path.dirname(outDir), { recursive: true });
     try {

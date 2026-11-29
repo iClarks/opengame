@@ -50,6 +50,8 @@ test('build refuses an LFS pointer and publishes a real catalog', async () => {
   const tidebreaker = catalog.games.find(game => game.id === 'tidebreaker');
   const hosted = catalog.games.find(game => game.id === 'gold-miner');
   assert.equal(tidebreaker.mode, 'static');
+  assert.ok(tidebreaker.files.includes('index.html'));
+  assert.equal(hosted.files, undefined);
   assert.equal(hosted.mode, 'bundle');
   assert.equal(hosted.sha256.length, 64);
   assert.equal(await stat(path.join(outDir, 'games/tidebreaker/index.html')).then(info => info.isFile()), true);
@@ -63,6 +65,10 @@ test('build refuses an LFS pointer and publishes a real catalog', async () => {
   const css = await readFile(path.join(outDir, 'site.css'), 'utf8');
   assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(/i);
   assert.match(await readFile(path.join(outDir, 'index.html'), 'utf8'), /data-motion-ui/);
+  const remix = await readFile(path.join(outDir, 'remix.html'), 'utf8');
+  assert.match(remix, /sandbox="allow-scripts allow-pointer-lock"/);
+  assert.doesNotMatch(remix, /allow-same-origin/);
+  assert.match(await readFile(path.join(outDir, 'player.html'), 'utf8'), /allow-same-origin/);
   await rm(outDir, { recursive: true, force: true });
 });
 
@@ -75,6 +81,7 @@ test('the worker serves the player, static assets, and only published bundles', 
   const files = new Map([
     ['/catalog.json', catalog],
     ['/player.html', '<!doctype html><title>Play</title>'],
+    ['/remix.html', '<!doctype html><title>开发</title>'],
     ['/404.html', '<!doctype html><title>Missing</title>'],
     ['/games/tidebreaker/index.html', '<!doctype html><title>Tidebreaker</title>'],
   ]);
@@ -94,6 +101,13 @@ test('the worker serves the player, static assets, and only published bundles', 
     assert.equal(player.status, 200);
     assert.match(await player.text(), /Play/);
     assert.equal(player.headers.get('cache-control'), 'no-store');
+
+    const remix = await worker.fetch(new Request('https://game.loohcs.com/remix/tidebreaker'), env);
+    assert.equal(remix.status, 200);
+    assert.match(await remix.text(), /开发/);
+    assert.equal(remix.headers.get('cache-control'), 'no-store');
+    const remixPost = await worker.fetch(new Request('https://game.loohcs.com/remix/tidebreaker', { method: 'POST' }), env);
+    assert.equal(remixPost.status, 405);
 
     const asset = await worker.fetch(new Request('https://game.loohcs.com/games/tidebreaker/index.html'), env);
     assert.equal(await asset.text(), '<!doctype html><title>Tidebreaker</title>');

@@ -17,6 +17,7 @@ export interface Env {
 
 const catalogs = new Map<string, Promise<Catalog>>();
 const playerPath = /^\/play\/([A-Za-z0-9][A-Za-z0-9_-]{0,100})\/?$/;
+const remixPath = /^\/remix\/([A-Za-z0-9][A-Za-z0-9_-]{0,100})\/?$/;
 const bundlePath = new RegExp(`^${bundleRoute}([a-f0-9]{64})\\.zip$`);
 
 export function clearCatalogCache() {
@@ -93,13 +94,13 @@ async function proxyBundle(request: Request, env: Env, url: URL, sha256: string)
   return new Response(request.method === 'HEAD' ? null : upstream.body, { status: upstream.status, headers: responseHeaders });
 }
 
-async function playerShell(request: Request, env: Env, url: URL) {
+async function shell(request: Request, env: Env, url: URL, assetPath: string, unavailable: string) {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return text('Method not allowed', 405, { allow: 'GET, HEAD' });
   }
-  const shell = await env.ASSETS.fetch(new Request(new URL('/player.html', url.origin)));
-  if (!shell.ok) return text('Player is unavailable', 503);
-  return new Response(request.method === 'HEAD' ? null : shell.body, {
+  const page = await env.ASSETS.fetch(new Request(new URL(assetPath, url.origin)));
+  if (!page.ok) return text(unavailable, 503);
+  return new Response(request.method === 'HEAD' ? null : page.body, {
     status: 200,
     headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
   });
@@ -121,7 +122,8 @@ export default {
     const url = new URL(request.url);
     const bundle = bundlePath.exec(url.pathname);
     if (bundle) return proxyBundle(request, env, url, bundle[1]);
-    if (playerPath.test(url.pathname)) return playerShell(request, env, url);
+    if (playerPath.test(url.pathname)) return shell(request, env, url, '/player.html', 'Player is unavailable');
+    if (remixPath.test(url.pathname)) return shell(request, env, url, '/remix.html', 'Remix studio is unavailable');
     const asset = await env.ASSETS.fetch(request);
     if (asset.status !== 404) return asset;
     return notFound(request, env, url);
