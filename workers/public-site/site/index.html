@@ -30,7 +30,7 @@
     <main>
       <div class="site-intro">
         <h1 id="content" tabindex="-1">Play mini-games</h1>
-        <p>Included games open immediately. Download games are fetched from the public catalog when you play them, then run in this browser. <b>开发</b> copies a template into a draft you can edit here.</p>
+        <p>Included games open immediately. Download games are fetched from the public catalog when you play them, then run in this browser. <b>开发</b> copies a template into a draft you can edit here, including with a chat assistant that uses a model key saved in this browser.</p>
       </div>
       <search>
         <form id="game-filters" class="site-filters">
@@ -49,10 +49,10 @@
       <p id="game-empty" class="ui-empty" hidden>No games match this search.</p>
       <ul id="game-grid" class="game-grid" role="list"></ul>
       <footer class="site-footer">
-        <p><b>开发</b> keeps a private copy in this browser and can download it. Agents, capture, trailers, and publishing still run in OpenGame on your computer. <a class="ui-text-link" href="https://github.com/iClarks/opengame/blob/main/docs/opengame-setup.md">Set up OpenGame locally</a></p>
+        <p><b>开发</b> keeps a private copy in this browser and can download it. Its chat assistant edits that copy with your own model key. Capture, trailers, publishing, and the local Studio still run in OpenGame on your computer. <a class="ui-text-link" href="https://github.com/iClarks/opengame/blob/main/docs/opengame-setup.md">Set up OpenGame locally</a></p>
         <details>
           <summary>What this site does not run</summary>
-          <p class="site-note">The browser editor stores drafts in this browser only. It does not run the local Studio, agents, capture, media generation, or cloud save. Clearing site data deletes those drafts.</p>
+          <p class="site-note">The browser editor stores drafts and model keys in this browser only. The key is sent only to this site so it can forward a chat request, and it is not stored on the server. The site does not run the local Studio, local agents, capture, media generation, or cloud save. Clearing site data deletes those drafts and keys.</p>
         </details>
       </footer>
     </main>

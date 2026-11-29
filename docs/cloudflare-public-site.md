@@ -21,13 +21,45 @@ The studio page is in Chinese. It has a file tree, a text editor, and a preview.
 
 The preview iframe is sandboxed as `allow-scripts allow-pointer-lock`. It does not set `allow-same-origin`, so game code cannot read the parent page, its cookies, or its storage. The preview document also sends a Content Security Policy that allows only inline code and `data:` / `blob:` assets. Relative image and file paths in the draft are rewritten to those data URLs. The play page is different on purpose: `/play/<id>` still uses a same-origin iframe so an unmodified template can load its own files.
 
+## Model assistant
+
+The remix page has a chat assistant. It can list, read, and write text files in the current draft. After a write, the same sandboxed preview refreshes. It does not run Puppeteer, sync the draft, or sign the visitor in.
+
+The visitor brings a model API key. Saved profiles live in this browser's IndexedDB database `opengame-models` (separate from the `opengame-remix` drafts). Each profile has a display name, a provider, a model id, and a key. Custom profiles also have an HTTPS base URL. The page can store more than one profile and the visitor picks the active one. A saved key is shown only as a mask. Chat text stays in the open page. Clearing site data for the hostname deletes the profiles and the drafts.
+
+Presets are OpenAI, Anthropic, Gemini, OpenRouter, and DeepSeek. **自定义接口** is any OpenAI-compatible HTTPS base URL, so a gateway such as SiliconFlow can be used. The browser sends the key only to `POST /api/model` on this same Worker. It does not call the provider host itself.
+
+The Worker does not store the key, does not write it to a binding, and does not put `Authorization`, `x-api-key`, or the request body in its logs. A log line may include the provider id and the upstream status. The browser sends the key in the `x-api-key` header. Do not enable request-header logging, and redact that header if a log drain records headers. The proxy has no KV, R2, or D1 binding, and deploy does not need an extra secret.
+
+Allowlisted official hosts:
+
+| Provider | Host | Request |
+| --- | --- | --- |
+| OpenAI | `api.openai.com` | `POST /v1/chat/completions` |
+| Anthropic | `api.anthropic.com` | `POST /v1/messages` |
+| Gemini | `generativelanguage.googleapis.com` | `POST /v1beta/models/<model>:streamGenerateContent` |
+| OpenRouter | `openrouter.ai` | `POST /api/v1/chat/completions` |
+| DeepSeek | `api.deepseek.com` | `POST /chat/completions` |
+
+A custom base URL is accepted only when all of these are true:
+
+- The scheme is `https`, with port 443 or the default port, and no username, password, query, or fragment.
+- The host is a public DNS name. IP addresses, `localhost`, `.local`, `.internal`, and metadata names are rejected.
+- DNS answers are checked before the request. The name is rejected when it does not resolve, or when any address is private, loopback, link-local, documentation, or a metadata address. A name could still change between that check and the fetch; Workers also refuse private-address fetches.
+- The Worker calls only `{base}/chat/completions`. It does not forward an arbitrary path or method.
+- Redirects are refused. The visitor's other headers, including cookies, are not forwarded.
+
+That last path is still a relay to one public chat endpoint the visitor chose. It is not a general HTTP proxy. Official presets ignore any base URL the browser sends and use the host in the table.
+
+Responses are streamed back when the provider sends an event stream. The key is attached upstream as `Authorization: Bearer`, Anthropic's `x-api-key`, or Gemini's `x-goog-api-key`. It is not written into the JSON body.
+
 Every included game (the ones copied into `/games/<id>/`) can be remixed from that file list. Catalog games use the same unzip path as Play: the studio downloads the published zip, checks it, and stores the unpacked files as a draft. A draft whose mapped assets are larger than 48 MiB can still be edited and downloaded, but the preview tells you it does not fit. Very large bundles can also fail to fit in browser storage. The four bundles larger than 25 MiB are the ones most likely to hit that limit.
 
-Drafts are not projects in the local Studio. Agents, capture, trailers, media generation, and publishing are unchanged.
+Drafts are not projects in the local Studio. The chat assistant edits the draft in the browser with the visitor's own model key. It is not the local agent, and it does not add capture, trailers, media generation, or publishing.
 
 ## What still needs OpenGame on a computer
 
-The Node server, Studio UI, stdio MCP, local agents, the cloud bridge, Puppeteer or Chrome capture, trailers, FFmpeg, media generation, multiplayer rooms, and platform publishing (WeChat, TikTok, Douyin) do not run on this Worker. Those features need the [local setup](opengame-setup.md) or the [Docker deployment](../deploy/README.md). A published play link is a snapshot of a template. A remix draft stays in the browser that created it.
+The Node server, Studio UI, stdio MCP, local agents, the cloud bridge, Puppeteer or Chrome capture, trailers, FFmpeg, media generation, multiplayer rooms, and platform publishing (WeChat, TikTok, Douyin) do not run on this Worker. The remix assistant is a browser tool loop against the visitor's model API. It is not those local agents. Those features need the [local setup](opengame-setup.md) or the [Docker deployment](../deploy/README.md). A published play link is a snapshot of a template. A remix draft stays in the browser that created it.
 
 Playable templates run in a same-origin iframe so their relative files and the catalog cache can load. Remix previews do not. See [Develop in the browser](#develop-in-the-browser).
 
@@ -69,7 +101,7 @@ The command writes `dist/cloudflare/` and prints counts for included games and c
 Check the packaging without publishing:
 
 ```sh
-node --experimental-strip-types --test workers/public-site/public-site.test.mjs workers/public-site/remix.test.mjs
+node --experimental-strip-types --test workers/public-site/public-site.test.mjs workers/public-site/remix.test.mjs workers/public-site/model-proxy.test.mjs workers/public-site/agent.test.mjs
 ```
 
 Preview on this machine:
@@ -94,7 +126,7 @@ npx wrangler@4.169.1 deploy --config workers/public-site/wrangler.jsonc
 
 `npx wrangler@4.169.1 deploy --dry-run --config workers/public-site/wrangler.jsonc` packages the Worker and reads the asset directory. It does not upload the script or change DNS. A dry run does not prove the live hostname.
 
-Logs and traces are enabled on the Worker. Static files are served by the asset layer and do not each produce a Worker log. Proxy failures log a JSON message with the bundle hash and status.
+Logs and traces are enabled on the Worker. Static files are served by the asset layer and do not each produce a Worker log. Catalog proxy failures log a JSON message with the bundle hash and status. The model proxy logs only a short message, the provider id, and the upstream status. It does not log keys or request bodies. Leave request-header logging off.
 
 ## Attach game.loohcs.com
 
@@ -121,6 +153,7 @@ If the script name `opengame` is already used in the account, rename `name` in `
 | `/` | Gallery |
 | `/play/<id>` | Player shell |
 | `/remix/<id>` | Browser remix studio. `?draft=<id>` selects a saved draft |
+| `POST /api/model` | Forwards one chat request to an allowlisted model host. The key is not stored |
 | `/games/<id>/` | An included game |
 | `/covers/<id>.webp` | Cover for a catalog-only game |
 | `/catalog.json` | Gallery data generated by the build. Included games list their copied files |

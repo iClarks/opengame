@@ -133,7 +133,7 @@ async function copySiteFiles(outDir) {
     if (!(await stat(source)).isFile()) continue;
     await copyFile(source, path.join(outDir, name));
   }
-  for (const name of ['unzip.mjs', 'zip-store.mjs', 'preview.mjs', 'drafts.mjs']) {
+  for (const name of ['unzip.mjs', 'zip-store.mjs', 'preview.mjs', 'drafts.mjs', 'model-proxy.mjs', 'models.mjs', 'agent.mjs']) {
     await copyFile(path.join(here, name), path.join(outDir, name));
   }
 }
@@ -226,7 +226,8 @@ export async function buildPublicSite({ root = repoRoot, outDir = path.join(repo
     };
     await writeFile(path.join(staging, 'catalog.json'), JSON.stringify(catalog));
     const noCache = [
-      '/sw.js', '/site.js', '/studio.js', '/unzip.mjs', '/zip-store.mjs', '/preview.mjs', '/drafts.mjs',
+      '/sw.js', '/site.js', '/studio.js', '/assistant.js', '/unzip.mjs', '/zip-store.mjs', '/preview.mjs', '/drafts.mjs',
+      '/model-proxy.mjs', '/models.mjs', '/agent.mjs',
       '/catalog.json', '/player.html', '/remix.html', '/index.html',
     ];
     await writeFile(path.join(staging, '_headers'), noCache.flatMap(file => [file, '  Cache-Control: no-cache']).concat('').join('\n'));

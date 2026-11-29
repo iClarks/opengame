@@ -109,4 +109,4 @@ To deploy OpenMotion as a cloud or team control plane behind a TLS reverse proxy
 
 ## Public play site
 
-This container runs the full local Studio. The Cloudflare site can play templates and remix a copy in the browser; it does not replace this container. See [Cloudflare public play site](../docs/cloudflare-public-site.md).
+This container runs the full local Studio. The Cloudflare site can play templates and remix a copy in the browser, including a chat assistant that uses the visitor's own model key. It does not replace this container. See [Cloudflare public play site](../docs/cloudflare-public-site.md).
