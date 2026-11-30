@@ -53,8 +53,8 @@ function envWith(store, files) {
 
 const pages = new Map([
   ['/index.html', '<!DOCTYPE html><html><head><title>Old</title><meta name="description" content="old"></head><body>gallery</body></html>'],
-  ['/player.html', '<!DOCTYPE html><html><head><title>Play</title></head><body><button id="player-share" hidden>转发</button></body></html>'],
-  ['/remix.html', '<!DOCTYPE html><html><head><title>开发</title></head><body><button id="studio-share">转发</button></body></html>'],
+  ['/player.html', '<!DOCTYPE html><html><head><title>Play</title></head><body><button id="player-share" hidden>分享</button></body></html>'],
+  ['/remix.html', '<!DOCTYPE html><html><head><title>开发</title></head><body><button id="studio-share">分享</button></body></html>'],
   ['/share.html', '<!DOCTYPE html><html lang="zh-CN"><head><title>作品</title></head><body><p>拿到这个链接的人都可以玩。</p><iframe sandbox="allow-scripts allow-pointer-lock"></iframe></body></html>'],
   ['/404.html', '<!DOCTYPE html><title>Missing</title>'],
   ['/catalog.json', JSON.stringify({ games: [{
@@ -368,7 +368,12 @@ test('the pages expose one share control', async () => {
   const share = await readFile(new URL('./site/share.html', import.meta.url), 'utf8');
   const ui = await readFile(new URL('./site/share-ui.js', import.meta.url), 'utf8');
   const studio = await readFile(new URL('./site/studio.js', import.meta.url), 'utf8');
-  assert.match(gallery, /id="gallery-share"/);
+  assert.match(gallery, /id="gallery-share"[^>]*>分享</);
+  assert.doesNotMatch(gallery, />转发</);
+  assert.match(player, />分享</);
+  assert.match(remix, />分享</);
+  assert.match(share, />分享</);
+  assert.match(ui, /heading\.textContent = '分享'/);
   assert.match(player, /id="player-share"/);
   assert.match(remix, /id="studio-share"/);
   assert.match(share, /id="share-button"/);

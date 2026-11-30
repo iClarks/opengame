@@ -66,7 +66,7 @@ export function isWeChatBrowser(userAgent = '') {
 
 const shareErrors = {
   'storage-unconfigured': '网站还没准备好公开保存作品。可以先下载压缩包。',
-  'secret-rejected': '草稿里像是有密钥或模型配置，已停止发布。请删掉后再转发。',
+  'secret-rejected': '草稿里像是有密钥或模型配置，已停止发布。请删掉后再分享。',
   'too-large': '这份草稿太大，公开页面放不下。可以下载压缩包。',
   'invalid-snapshot': '这份草稿没法发布。',
   'rate-limited': '发布太频繁了，请过一会儿再试。',
@@ -154,7 +154,7 @@ export function clipText(value, max) {
 export function homeShareMeta(origin) {
   return {
     title: 'Play mini-games · OpenGame',
-    description: '在浏览器里玩这些小游戏，也可以复制一份自己改，再把链接转发给朋友。',
+    description: '在浏览器里玩这些小游戏，也可以动手复刻，做一款自己的游戏。',
     url: new URL('/', origin).href,
     image: '',
   };

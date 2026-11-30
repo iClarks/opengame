@@ -51,7 +51,7 @@ function initGallery() {
   const params = new URLSearchParams(location.search);
   bindShareButton(document.querySelector('#gallery-share'), () => ({
     title: 'Play mini-games · OpenGame',
-    text: '在浏览器里玩这些小游戏，也可以复制一份自己改。',
+    text: '在浏览器里玩这些小游戏，也可以动手复刻，做一款自己的游戏。',
     url: new URL('/', location.origin).href,
     note: '这是游戏列表的公开链接。',
   }));
@@ -134,8 +134,8 @@ function initGallery() {
         const share = document.createElement('button');
         share.type = 'button';
         share.className = 'ui-button ui-button--ghost ui-button--sm';
-        share.textContent = '转发';
-        share.setAttribute('aria-label', `转发 ${title}`);
+        share.textContent = '分享';
+        share.setAttribute('aria-label', `分享 ${title}`);
         share.addEventListener('click', () => {
           openShareSheet({
             title,

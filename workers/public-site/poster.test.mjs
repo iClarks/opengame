@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { qrMatrix } from './qr.mjs';
-import { paintPoster, posterContent, posterHeight, posterPlan, posterWidth } from './poster.mjs';
+import { paintPoster, posterContent, posterHeight, posterLayout, posterPlan, posterWidth } from './poster.mjs';
 import { albumSavePlan } from './share.mjs';
 
 const url = 'https://game.loohcs.com/play/tidebreaker';
@@ -59,6 +59,9 @@ test('a portrait poster carries the title, description, public URL, and brand', 
   assert.equal(plain.hero, '破潮者');
   assert.equal(plain.qrText, url);
   assert.equal(plain.brand, 'OpenGame');
+  assert.equal(plain.hint, '扫码玩游戏');
+  assert.equal(plain.note, '也可以动手复刻，做一款自己的游戏');
+  assert.equal(content.fallbackHint, '打开链接玩游戏');
 });
 
 test('a missing cover still paints title, QR, and branding, and secrets stay off the picture', () => {
@@ -73,7 +76,8 @@ test('a missing cover still paints title, QR, and branding, and secrets stay off
   const words = painted.ops.filter(op => op.op === 'fillText').map(op => op.text);
   assert.ok(words.includes('破潮者'));
   assert.ok(words.includes('守住这道浪。'));
-  assert.ok(words.includes('扫码玩'));
+  assert.ok(words.includes('扫码玩游戏'));
+  assert.ok(words.includes('也可以动手复刻，做一款自己的游戏'));
   assert.ok(words.includes('OpenGame'));
   assert.ok(words.includes('game.loohcs.com'));
   assert.equal(words.includes(url), false);
@@ -101,6 +105,27 @@ test('a missing cover still paints title, QR, and branding, and secrets stay off
   assert.equal(hiddenWords.includes('OPENAI'), false);
   assert.match(hiddenWords, /小游戏/);
   assert.match(hiddenWords, /OpenGame/);
+  assert.match(hiddenWords, /也可以动手复刻，做一款自己的游戏/);
+
+  const layout = posterLayout();
+  const noteBottom = layout.copy.note + layout.copy.noteMaxLines * layout.copy.noteLine;
+  assert.ok(layout.copy.x >= layout.qr.x + layout.qr.size);
+  assert.ok(layout.copy.x + layout.copy.width <= posterWidth - layout.padding);
+  assert.ok(layout.copy.hint > layout.qr.y);
+  assert.ok(layout.copy.note >= layout.copy.hint + layout.copy.hintSize);
+  assert.ok(layout.copy.brand >= noteBottom);
+  assert.ok(layout.copy.host > layout.copy.brand);
+  assert.ok(layout.copy.path > layout.copy.host);
+  assert.ok(layout.qr.y + layout.qr.size <= posterHeight - layout.padding);
+  assert.ok(layout.copy.path + layout.copy.pathSize <= posterHeight - 48);
+  assert.ok(layout.description.y + layout.description.maxLines * layout.description.line <= layout.qr.y);
+
+  const tooLong = recorder();
+  paintPoster(tooLong.ctx, posterContent({ title: '破潮者', text: '守住这道浪。', url: `https://game.loohcs.com/${'a'.repeat(300)}` }), null);
+  const fallback = tooLong.ops.filter(op => op.op === 'fillText').map(op => op.text);
+  assert.ok(fallback.includes('打开链接玩游戏'));
+  assert.ok(fallback.includes('也可以动手复刻，做一款自己的游戏'));
+  assert.equal(fallback.includes('扫码玩游戏'), false);
 });
 
 test('saving a poster tells the truth about the photo album', () => {

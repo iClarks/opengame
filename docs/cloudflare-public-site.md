@@ -56,7 +56,7 @@ Responses are streamed back when the provider sends an event stream. The key is 
 
 ## Forward a page
 
-**转发** is on the gallery header, each game card, the play bar, the remix studio, and a published snapshot. The sheet is in Chinese and leads with a vertical poster, 1080×1440 (3:4). The picture has the cover when it loads, the title, a short description, a QR code of the public URL, and the words OpenGame plus the page’s host (on the live site, `game.loohcs.com`). If the cover is missing or the browser cannot draw it, the poster still finishes with large type and the same QR code. A title or description that looks like a model key is left off the picture.
+**分享** is on the gallery header, each game card, the play bar, the remix studio, and a published snapshot. The sheet is in Chinese and leads with a vertical poster, 1080×1440 (3:4). The picture has the cover when it loads, the title, a short description, a QR code of the public URL, the lines 扫码玩游戏 and 也可以动手复刻，做一款自己的游戏, and the words OpenGame plus the page’s host (on the live site, `game.loohcs.com`). If the QR cannot be drawn, the first of those lines is 打开链接玩游戏 and the second line still appears. If the cover is missing or the browser cannot draw it, the poster still finishes with large type and the same QR code. A title or description that looks like a model key is left off the picture.
 
 The poster image is also uploaded to this site as `https://<host>/posters/<id>.png` when the share storage bindings exist, so the preview is a normal image address. **保存海报** does not write the Photos library by itself.
 
