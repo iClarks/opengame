@@ -99,12 +99,16 @@ test('the worker serves the player, static assets, and only published bundles', 
   try {
     const player = await worker.fetch(new Request('https://game.loohcs.com/play/tidebreaker'), env);
     assert.equal(player.status, 200);
-    assert.match(await player.text(), /Play/);
+    const playerHtml = await player.text();
+    assert.match(playerHtml, /property="og:url" content="https:\/\/game\.loohcs\.com\/play\/tidebreaker"/);
+    assert.match(playerHtml, /tidebreaker/);
     assert.equal(player.headers.get('cache-control'), 'no-store');
 
     const remix = await worker.fetch(new Request('https://game.loohcs.com/remix/tidebreaker'), env);
     assert.equal(remix.status, 200);
-    assert.match(await remix.text(), /开发/);
+    const remixHtml = await remix.text();
+    assert.match(remixHtml, /开发/);
+    assert.match(remixHtml, /property="og:url" content="https:\/\/game\.loohcs\.com\/remix\/tidebreaker"/);
     assert.equal(remix.headers.get('cache-control'), 'no-store');
     const remixPost = await worker.fetch(new Request('https://game.loohcs.com/remix/tidebreaker', { method: 'POST' }), env);
     assert.equal(remixPost.status, 405);

@@ -10,8 +10,9 @@ The Worker name is `opengame`. Configuration lives in `workers/public-site/wrang
 - Play the games whose `index.html` is already in this checkout. Those files are copied into the deployment.
 - Play a catalog-only game by downloading its published zip from `https://releases.open-design.ai/open-game/games/objects/<sha256>.zip`. The Worker proxies that object only when the hash is in `templates/game-downloads.json`. The browser checks the size and SHA-256, unpacks the zip, and plays it from a same-origin cache.
 - Start **开发** from a gallery card or a play page. That copies the template into a draft, opens a file tree and code editor, previews the draft, and downloads a zip.
+- Forward the gallery, a game card, a play page, or a remix page. A published remix gets its own public play link.
 
-Included games are served from `/games/<id>/`. Catalog downloads use `/catalog-bundles/<sha256>.zip` and then `/bundle/<id>/…` inside the browser. The gallery is `/`. A player shell is `/play/<id>`. The remix studio is `/remix/<id>`.
+Included games are served from `/games/<id>/`. Catalog downloads use `/catalog-bundles/<sha256>.zip` and then `/bundle/<id>/…` inside the browser. The gallery is `/`. A player shell is `/play/<id>`. The remix studio is `/remix/<id>`. A published remix snapshot is `/s/<id>`.
 
 ## Develop in the browser
 
@@ -29,7 +30,7 @@ The visitor brings a model API key. Saved profiles live in this browser's Indexe
 
 Presets are OpenAI, Anthropic, Gemini, OpenRouter, and DeepSeek. **自定义接口** is any OpenAI-compatible HTTPS base URL, so a gateway such as SiliconFlow can be used. The browser sends the key only to `POST /api/model` on this same Worker. It does not call the provider host itself.
 
-The Worker does not store the key, does not write it to a binding, and does not put `Authorization`, `x-api-key`, or the request body in its logs. A log line may include the provider id and the upstream status. The browser sends the key in the `x-api-key` header. Do not enable request-header logging, and redact that header if a log drain records headers. The proxy has no KV, R2, or D1 binding, and deploy does not need an extra secret.
+The Worker does not store the key, does not write it to a binding, and does not put `Authorization`, `x-api-key`, or the request body in its logs. A log line may include the provider id and the upstream status. The browser sends the key in the `x-api-key` header. Do not enable request-header logging, and redact that header if a log drain records headers. The model proxy does not read or write the share KV or R2 bindings below, and it does not need an extra secret.
 
 Allowlisted official hosts:
 
@@ -53,13 +54,48 @@ That last path is still a relay to one public chat endpoint the visitor chose. I
 
 Responses are streamed back when the provider sends an event stream. The key is attached upstream as `Authorization: Bearer`, Anthropic's `x-api-key`, or Gemini's `x-goog-api-key`. It is not written into the JSON body.
 
+## Forward a page
+
+**转发** is on the gallery header, each game card, the play bar, the remix studio, and a published snapshot. The sheet is in Chinese.
+
+On a phone or browser that supports it, **用系统分享** calls the Web Share API. The system sheet can include WeChat and the other apps installed on that device. The page also always offers **复制链接**, a QR code, and intent links for 微博, QQ, X, Facebook, WhatsApp, Telegram, and email.
+
+In the WeChat in-app browser the page does not pretend it can open the friend picker or Moments. It tells the visitor to tap the top-right **···** menu and choose **发送给朋友** or **分享到朋友圈**, and it still offers copy and the QR code. There is no WeChat official-account JS-SDK and no `wx-open-launch` button: this repo has no app id or ticket server.
+
+Sharing a template uses its public `/play/<id>` URL from a card or the play page. The remix page can forward that same play URL. A local draft has no public URL until it is published.
+
+Pasted links need a card without running JavaScript. The Worker injects Open Graph and Twitter title, description, url, and image for `/`, `/play/<id>`, `/remix/<id>`, and `/s/<id>`. The image is the catalog cover when the game has one, or the snapshot cover when the visitor published an image. WeChat’s crawler often does not show a WebP cover; PNG and JPEG covers are more reliable. WeChat also caches the card, so a later title change on the same URL may not appear immediately. This is not WeChat mini-game, TikTok, or Douyin publishing.
+
+## Publish a remix snapshot
+
+**发布当前草稿** on the remix page uploads the current IndexedDB draft and returns `/s/<id>`. The id is random. Anyone with the link can play. The sheet says that. Clearing site data in the authoring browser does not delete the public snapshot. There is no account and no visitor delete. An operator can remove one work by deleting the KV key `share:<id>` and the R2 prefix `shares/<id>/`.
+
+The upload is the draft files only. The page does not read the `opengame-models` database. The Worker rejects the whole request when it sees a credential-shaped file name (such as `.env`, a private key, or `credentials.json`), a private key, a common model-key prefix, or an extra JSON field such as `apiKey` or `profiles`. A rejected body is not stored. The API also rejects path traversal, file types outside the game allowlist, more than 400 files, and more than 8 MiB of decoded bytes (the JSON body itself is limited to 12 MiB). Publishing is limited to 30 requests an hour for each client address. `GET /s/<id>/files/…` reads only a path named in that snapshot’s manifest. It does not fetch an arbitrary URL.
+
+The playable page loads those files into the same sandboxed preview used by the studio: `allow-scripts allow-pointer-lock`, without `allow-same-origin`. A direct request for a published HTML file also sends `Content-Security-Policy: default-src 'none'; sandbox`, so opening that file URL does not run it as a page of this site.
+
+### Storage the operator creates before deploy
+
+Catalog forwarding does not need storage. Publishing and playing `/s/<id>` do. `wrangler.jsonc` already names the bindings. The KV id is a placeholder of zeros until you replace it. `wrangler dev` can simulate the bindings locally. A production deploy fails until the namespace and bucket exist and the id is the real one.
+
+From the repository root, in the Cloudflare account that should own the Worker:
+
+```sh
+npx wrangler@4.169.1 kv namespace create SHARES --config workers/public-site/wrangler.jsonc
+npx wrangler@4.169.1 r2 bucket create opengame-shares --config workers/public-site/wrangler.jsonc
+```
+
+Copy the printed namespace id into `kv_namespaces[].id` for the `SHARES` binding in `workers/public-site/wrangler.jsonc`. The R2 binding name is `SHARE_BUCKET` and the bucket name is `opengame-shares`. If that bucket name is already taken in the account, create a different bucket and put that name in `bucket_name`. Do not put an API token, a model key, or the namespace id’s secret material anywhere else; the namespace id is an identifier, not a credential, and it is account-specific.
+
+If the bindings are missing at runtime, `POST /api/shares` returns HTTP 503 and `{"error":"storage-unconfigured"}` with the same instruction. `GET /s/<id>` returns a short page that says the storage is not connected. Neither path stores the body.
+
 Every included game (the ones copied into `/games/<id>/`) can be remixed from that file list. Catalog games use the same unzip path as Play: the studio downloads the published zip, checks it, and stores the unpacked files as a draft. A draft whose mapped assets are larger than 48 MiB can still be edited and downloaded, but the preview tells you it does not fit. Very large bundles can also fail to fit in browser storage. The four bundles larger than 25 MiB are the ones most likely to hit that limit.
 
-Drafts are not projects in the local Studio. The chat assistant edits the draft in the browser with the visitor's own model key. It is not the local agent, and it does not add capture, trailers, media generation, or publishing.
+Drafts are not projects in the local Studio. The chat assistant edits the draft in the browser with the visitor's own model key. It is not the local agent, and it does not add capture, trailers, or media generation. Publishing a snapshot, above, only stores the draft files the visitor chose to forward.
 
 ## What still needs OpenGame on a computer
 
-The Node server, Studio UI, stdio MCP, local agents, the cloud bridge, Puppeteer or Chrome capture, trailers, FFmpeg, media generation, multiplayer rooms, and platform publishing (WeChat, TikTok, Douyin) do not run on this Worker. The remix assistant is a browser tool loop against the visitor's model API. It is not those local agents. Those features need the [local setup](opengame-setup.md) or the [Docker deployment](../deploy/README.md). A published play link is a snapshot of a template. A remix draft stays in the browser that created it.
+The Node server, Studio UI, stdio MCP, local agents, the cloud bridge, Puppeteer or Chrome capture, trailers, FFmpeg, media generation, multiplayer rooms, and platform publishing (WeChat mini game, TikTok, Douyin) do not run on this Worker. The remix assistant is a browser tool loop against the visitor's model API. It is not those local agents. Forwarding a link, above, is not that platform publishing. Those features need the [local setup](opengame-setup.md) or the [Docker deployment](../deploy/README.md). A template play link is a page for that template. A remix draft stays in the browser that created it until the visitor publishes a snapshot at `/s/<id>`.
 
 Playable templates run in a same-origin iframe so their relative files and the catalog cache can load. Remix previews do not. See [Develop in the browser](#develop-in-the-browser).
 
@@ -101,7 +137,7 @@ The command writes `dist/cloudflare/` and prints counts for included games and c
 Check the packaging without publishing:
 
 ```sh
-node --experimental-strip-types --test workers/public-site/public-site.test.mjs workers/public-site/remix.test.mjs workers/public-site/model-proxy.test.mjs workers/public-site/agent.test.mjs
+node --experimental-strip-types --test workers/public-site/public-site.test.mjs workers/public-site/remix.test.mjs workers/public-site/model-proxy.test.mjs workers/public-site/agent.test.mjs workers/public-site/share.test.mjs
 ```
 
 Preview on this machine:
@@ -124,9 +160,9 @@ npm run build:public-site
 npx wrangler@4.169.1 deploy --config workers/public-site/wrangler.jsonc
 ```
 
-`npx wrangler@4.169.1 deploy --dry-run --config workers/public-site/wrangler.jsonc` packages the Worker and reads the asset directory. It does not upload the script or change DNS. A dry run does not prove the live hostname.
+`npx wrangler@4.169.1 deploy --dry-run --config workers/public-site/wrangler.jsonc` packages the Worker and reads the asset directory. It does not upload the script or change DNS. A dry run does not prove the live hostname. Replace the `SHARES` namespace id and create the R2 bucket first, or the dry run stops on the placeholder binding. That is described under [Publish a remix snapshot](#publish-a-remix-snapshot).
 
-Logs and traces are enabled on the Worker. Static files are served by the asset layer and do not each produce a Worker log. Catalog proxy failures log a JSON message with the bundle hash and status. The model proxy logs only a short message, the provider id, and the upstream status. It does not log keys or request bodies. Leave request-header logging off.
+Logs and traces are enabled on the Worker. Static files are served by the asset layer and do not each produce a Worker log. Catalog proxy failures log a JSON message with the bundle hash and status. The model proxy logs only a short message, the provider id, and the upstream status. It does not log keys or request bodies. Share publish failures log only that the publish failed. They do not log the body, file names, or keys. Leave request-header logging off.
 
 ## Attach game.loohcs.com
 
@@ -150,9 +186,14 @@ If the script name `opengame` is already used in the account, rename `name` in `
 
 | URL | Serves |
 | --- | --- |
-| `/` | Gallery |
-| `/play/<id>` | Player shell |
-| `/remix/<id>` | Browser remix studio. `?draft=<id>` selects a saved draft |
+| `/` | Gallery, with Open Graph tags for this origin |
+| `/play/<id>` | Player shell, with that game’s title, description, and cover |
+| `/remix/<id>` | Browser remix studio. `?draft=<id>` selects a saved draft. The card describes that template |
+| `/s/<id>` | A published remix snapshot. Anyone with the link can play |
+| `/s/<id>/cover` | Cover image for that snapshot, when it has one |
+| `/s/<id>/files/<path>` | One file from that snapshot. Not an open proxy |
+| `POST /api/shares` | Publishes one remix snapshot. Fails with 503 when `SHARES` or `SHARE_BUCKET` is missing |
+| `GET /api/shares/<id>` | Title, file list, and public URL for one snapshot. No model keys |
 | `POST /api/model` | Forwards one chat request to an allowlisted model host. The key is not stored |
 | `/games/<id>/` | An included game |
 | `/covers/<id>.webp` | Cover for a catalog-only game |

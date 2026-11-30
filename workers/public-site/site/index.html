@@ -4,7 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="theme-color" content="">
-  <meta name="description" content="Play the OpenGame template catalog in the browser, or copy a template and edit it.">
+  <meta name="description" content="在浏览器里玩这些小游戏，也可以复制一份自己改，再把链接转发给朋友。">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Play mini-games · OpenGame">
+  <meta property="og:description" content="在浏览器里玩这些小游戏，也可以复制一份自己改，再把链接转发给朋友。">
+  <meta property="og:url" content="https://game.loohcs.com/">
+  <meta name="twitter:card" content="summary">
   <title>Play mini-games · OpenGame</title>
   <link rel="icon" href="/design-system/brand/favicon.svg">
   <link rel="stylesheet" href="/design-system/ui.css">
@@ -19,13 +24,16 @@
         <img src="/design-system/brand/favicon.svg" width="28" height="28" alt="">
         OpenGame
       </a>
-      <label class="ui-field ui-field--compact" for="theme">Appearance
-        <select id="theme" class="ui-input" data-theme-select>
-          <option value="system">System</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
-      </label>
+      <div class="site-header__tools">
+        <button id="gallery-share" class="ui-button ui-button--ghost" type="button">转发</button>
+        <label class="ui-field ui-field--compact" for="theme">Appearance
+          <select id="theme" class="ui-input" data-theme-select>
+            <option value="system">System</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
+      </div>
     </header>
     <main>
       <div class="site-intro">

@@ -1,3 +1,4 @@
+import { bindShareButton, openShareSheet } from './share-ui.js';
 import { unzip } from './unzip.mjs';
 
 const galleryKey = 'opengame.gallery';
@@ -48,6 +49,12 @@ function initGallery() {
   const clear = document.querySelector('#game-clear');
   const form = document.querySelector('#game-filters');
   const params = new URLSearchParams(location.search);
+  bindShareButton(document.querySelector('#gallery-share'), () => ({
+    title: 'Play mini-games · OpenGame',
+    text: '在浏览器里玩这些小游戏，也可以复制一份自己改。',
+    url: new URL('/', location.origin).href,
+    note: '这是游戏列表的公开链接。',
+  }));
 
   loadCatalog().then(catalog => {
     const genres = [...new Set(catalog.games.map(game => game.genre).filter(Boolean))].sort();
@@ -124,7 +131,24 @@ function initGallery() {
         develop.href = `/remix/${encodeURIComponent(game.id)}`;
         develop.textContent = '开发';
         develop.setAttribute('aria-label', `开发 ${title}`);
-        meta.append(genreBadge, source, develop);
+        const share = document.createElement('button');
+        share.type = 'button';
+        share.className = 'ui-button ui-button--ghost ui-button--sm';
+        share.textContent = '转发';
+        share.setAttribute('aria-label', `转发 ${title}`);
+        share.addEventListener('click', () => {
+          openShareSheet({
+            title,
+            text: textOf(game, 'description'),
+            url: new URL(`/play/${encodeURIComponent(game.id)}`, location.origin).href,
+            image: game.cover ? new URL(game.cover, location.origin).href : '',
+            note: '这是公开的试玩页。',
+          });
+        });
+        const actions = document.createElement('div');
+        actions.className = 'game-card__actions';
+        actions.append(share, develop);
+        meta.append(genreBadge, source, actions);
         item.append(link, summary, meta);
         grid.append(item);
       });
@@ -237,7 +261,18 @@ function initPlayer() {
     }
     const label = textOf(game, 'title');
     title.textContent = label;
-    const develop = document.querySelector('#player-develop');
+    shareTarget = {
+      title: label,
+      text: textOf(game, 'description'),
+      url: new URL(`/play/${encodeURIComponent(game.id)}`, location.origin).href,
+      image: game.cover ? new URL(game.cover, location.origin).href : '',
+      note: '这是公开的试玩页。',
+    };
+    if (shareButton) shareButton.hidden = false;
+    const shareButton = document.querySelector('#player-share');
+  let shareTarget = null;
+  bindShareButton(shareButton, () => shareTarget);
+  const develop = document.querySelector('#player-develop');
     if (develop) {
       develop.hidden = false;
       develop.href = `/remix/${encodeURIComponent(game.id)}`;

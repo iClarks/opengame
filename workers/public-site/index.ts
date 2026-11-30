@@ -1,5 +1,7 @@
 import { bundleOrigin, bundlePrefix, bundleRoute, maxBundleBytes } from './constants.mjs';
 import { handleModelProxy } from './model-proxy.mjs';
+import { applyShareMeta, gameShareMeta, homeShareMeta } from './share.mjs';
+import { handleShareRequest } from './shares.mjs';
 
 export interface CatalogGame {
   id: string;
@@ -14,6 +16,14 @@ export interface Catalog {
 
 export interface Env {
   ASSETS: { fetch(input: Request): Promise<Response> };
+  SHARES?: {
+    get(key: string): Promise<string | null>;
+    put(key: string, value: string, options?: { expirationTtl?: number }): Promise<void>;
+  };
+  SHARE_BUCKET?: {
+    get(key: string): Promise<{ arrayBuffer(): Promise<ArrayBuffer> } | null>;
+    put(key: string, value: Uint8Array, options?: { httpMetadata?: { contentType?: string } }): Promise<void>;
+  };
 }
 
 const catalogs = new Map<string, Promise<Catalog>>();
@@ -95,13 +105,30 @@ async function proxyBundle(request: Request, env: Env, url: URL, sha256: string)
   return new Response(request.method === 'HEAD' ? null : upstream.body, { status: upstream.status, headers: responseHeaders });
 }
 
-async function shell(request: Request, env: Env, url: URL, assetPath: string, unavailable: string) {
+async function gameMeta(env: Env, origin: string, id: string, kind: 'play' | 'remix') {
+  const fallback = {
+    title: kind === 'remix' ? '开发 · OpenGame' : 'Play · OpenGame',
+    description: kind === 'remix' ? '从模板复制一份草稿，在浏览器里修改后再转发。' : '在浏览器里玩这个小游戏。',
+    url: new URL(kind === 'remix' ? `/remix/${id}` : `/play/${id}`, origin).href,
+    image: '',
+  };
+  try {
+    const catalog = await loadCatalog(env, origin);
+    const game = catalog.games.find(entry => entry.id === id);
+    return game ? gameShareMeta(game, origin, kind) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+async function documentShell(request: Request, env: Env, url: URL, assetPath: string, unavailable: string, meta: { title: string; description: string; url: string; image: string }) {
   if (request.method !== 'GET' && request.method !== 'HEAD') {
     return text('Method not allowed', 405, { allow: 'GET, HEAD' });
   }
   const page = await env.ASSETS.fetch(new Request(new URL(assetPath, url.origin)));
   if (!page.ok) return text(unavailable, 503);
-  return new Response(request.method === 'HEAD' ? null : page.body, {
+  const html = applyShareMeta(await page.text(), meta);
+  return new Response(request.method === 'HEAD' ? null : html, {
     status: 200,
     headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' },
   });
@@ -122,10 +149,17 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === '/api/model' || url.pathname === '/api/model/') return handleModelProxy(request);
+    const share = await handleShareRequest(request, env);
+    if (share) return share;
     const bundle = bundlePath.exec(url.pathname);
     if (bundle) return proxyBundle(request, env, url, bundle[1]);
-    if (playerPath.test(url.pathname)) return shell(request, env, url, '/player.html', 'Player is unavailable');
-    if (remixPath.test(url.pathname)) return shell(request, env, url, '/remix.html', 'Remix studio is unavailable');
+    const player = playerPath.exec(url.pathname);
+    if (player) return documentShell(request, env, url, '/player.html', 'Player is unavailable', await gameMeta(env, url.origin, player[1], 'play'));
+    const remix = remixPath.exec(url.pathname);
+    if (remix) return documentShell(request, env, url, '/remix.html', 'Remix studio is unavailable', await gameMeta(env, url.origin, remix[1], 'remix'));
+    if (url.pathname === '/' || url.pathname === '/index.html') {
+      return documentShell(request, env, url, '/index.html', 'Gallery is unavailable', homeShareMeta(url.origin));
+    }
     const asset = await env.ASSETS.fetch(request);
     if (asset.status !== 404) return asset;
     return notFound(request, env, url);

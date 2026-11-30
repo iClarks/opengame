@@ -67,7 +67,7 @@
 - [Timeline interaction regression matrix](testing/timeline-interactions.md)
 - [Tracking integration and agent task template](../tracking/INTEGRATION.md)
 
-- [Cloudflare public play site](cloudflare-public-site.md): browser catalog, playable templates, in-browser remix drafts, and a visitor-supplied model assistant on Workers static assets.
+- [Cloudflare public play site](cloudflare-public-site.md): browser catalog, playable templates, in-browser remix drafts, link forwarding, published remix snapshots, and a visitor-supplied model assistant on Workers static assets.
 
 ## 分发与验证
 
