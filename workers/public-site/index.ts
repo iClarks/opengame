@@ -109,7 +109,7 @@ async function proxyBundle(request: Request, env: Env, url: URL, sha256: string)
 async function gameMeta(env: Env, origin: string, id: string, kind: 'play' | 'remix') {
   const fallback = {
     title: kind === 'remix' ? '开发 · OpenGame' : 'Play · OpenGame',
-    description: kind === 'remix' ? '从模板复制一份草稿，在浏览器里修改后再转发。' : '在浏览器里玩这个小游戏。',
+    description: kind === 'remix' ? '从模板复制一份草稿，在浏览器里修改后再分享。' : '在浏览器里玩这个小游戏。',
     url: new URL(kind === 'remix' ? `/remix/${id}` : `/play/${id}`, origin).href,
     image: '',
   };

@@ -145,7 +145,7 @@ export function openShareSheet(options) {
     root.replaceChildren();
     const heading = document.createElement('h2');
     heading.id = 'share-heading';
-    heading.textContent = '转发';
+    heading.textContent = '分享';
     root.setAttribute('aria-labelledby', 'share-heading');
 
     const guide = document.createElement('p');

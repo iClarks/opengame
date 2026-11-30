@@ -69,7 +69,9 @@ export function posterContent({ title = '', text = '', url = '', image = '' } = 
     host: posterHost(url),
     path: posterPath(url),
     brand: 'OpenGame',
-    hint: '扫码玩',
+    hint: '扫码玩游戏',
+    fallbackHint: '打开链接玩游戏',
+    note: '也可以动手复刻，做一款自己的游戏',
     cover: safeCover(image),
     filename: posterFilename(!rawTitle || containsSecret(rawTitle) ? '小游戏' : rawTitle),
   };
@@ -81,8 +83,23 @@ export function posterLayout() {
     cover: { x: 64, y: 64, w: 952, h: 680, radius: 36 },
     title: { x: 64, y: 784, width: 952, size: 64, line: 76, maxLines: 2 },
     description: { x: 64, y: 956, width: 952, size: 32, line: 46, maxLines: 2 },
-    qr: { x: 64, y: 1088, size: 288 },
-    copy: { x: 392, hint: 1124, brand: 1192, host: 1260, path: 1316 },
+    qr: { x: 64, y: 1072, size: 300 },
+    copy: {
+      x: 400,
+      width: 616,
+      hint: 1084,
+      hintSize: 36,
+      note: 1136,
+      noteSize: 26,
+      noteLine: 38,
+      noteMaxLines: 2,
+      brand: 1228,
+      brandSize: 34,
+      host: 1276,
+      hostSize: 26,
+      path: 1320,
+      pathSize: 22,
+    },
   };
 }
 
@@ -100,6 +117,8 @@ export function posterPlan(content, { coverLoaded = false } = {}) {
     host: content.host,
     path: content.path,
     hint: content.hint,
+    fallbackHint: content.fallbackHint,
+    note: content.note,
   };
 }
 
@@ -221,15 +240,26 @@ export function paintPoster(ctx, content, cover) {
 
   ctx.imageSmoothingEnabled = false;
   const drewQr = paintQr(ctx, content.qrText, layout.qr.x, layout.qr.y, layout.qr.size);
+  const copy = layout.copy;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
   ctx.fillStyle = ink;
-  ctx.font = `600 42px ${posterFont}`;
-  ctx.fillText(drewQr ? content.hint : '打开链接', layout.copy.x, layout.copy.hint);
-  ctx.font = `600 40px ${posterFont}`;
-  ctx.fillText(content.brand, layout.copy.x, layout.copy.brand);
+  ctx.font = `600 ${copy.hintSize}px ${posterFont}`;
+  ctx.fillText(drewQr ? content.hint : content.fallbackHint, copy.x, copy.hint);
   ctx.fillStyle = muted;
-  ctx.font = `400 30px ${posterFont}`;
-  ctx.fillText(content.host, layout.copy.x, layout.copy.host);
-  if (content.path) ctx.fillText(content.path, layout.copy.x, layout.copy.path);
+  ctx.font = `400 ${copy.noteSize}px ${posterFont}`;
+  const noteLines = wrapText(ctx, content.note, copy.width, copy.noteMaxLines);
+  noteLines.forEach((line, index) => {
+    ctx.fillText(line, copy.x, copy.note + index * copy.noteLine);
+  });
+  ctx.fillStyle = ink;
+  ctx.font = `600 ${copy.brandSize}px ${posterFont}`;
+  ctx.fillText(content.brand, copy.x, copy.brand);
+  ctx.fillStyle = muted;
+  ctx.font = `400 ${copy.hostSize}px ${posterFont}`;
+  ctx.fillText(content.host, copy.x, copy.host);
+  if (content.path) {
+    ctx.font = `400 ${copy.pathSize}px ${posterFont}`;
+    ctx.fillText(content.path, copy.x, copy.path);
+  }
 }
