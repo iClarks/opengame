@@ -239,7 +239,11 @@ test('the proxy rejects SSRF targets, ignores official base URLs, and does not k
   }
 
   const config = await readFile(path.join(import.meta.dirname, 'wrangler.jsonc'), 'utf8');
-  assert.doesNotMatch(config, /kv_namespaces|r2_buckets|d1_databases|secret/i);
+  const proxy = await readFile(path.join(import.meta.dirname, 'model-proxy.mjs'), 'utf8');
+  assert.match(config, /"binding": "SHARES"/);
+  assert.match(config, /"binding": "SHARE_BUCKET"/);
+  assert.doesNotMatch(config, /d1_databases|"secrets"|api_token|sk-/i);
+  assert.doesNotMatch(proxy, /SHARES|SHARE_BUCKET|kv_namespaces|r2_buckets/);
 });
 
 test('the worker routes model requests without storing them and still serves remix', async () => {

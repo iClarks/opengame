@@ -5,6 +5,8 @@ import {
   addFile, chooseDraft, createDraft, memoryRepository, openDraftRepository, removeFile, safeDraftPath, withFileText,
 } from './drafts.mjs';
 import { mountAssistant } from './assistant.js';
+import { snapshotFromDraft } from './share.mjs';
+import { bindShareButton } from './share-ui.js';
 
 const galleryKey = 'opengame.gallery';
 const messages = {
@@ -34,6 +36,7 @@ const panes = document.querySelector('#studio-panes');
 const missing = document.querySelector('#studio-missing');
 const confirm = document.querySelector('#studio-confirm');
 const downloadButton = document.querySelector('#studio-download');
+const shareButton = document.querySelector('#studio-share');
 const refreshButton = document.querySelector('#studio-refresh');
 const recopyButton = document.querySelector('#studio-recopy');
 const deleteButton = document.querySelector('#delete-file');
@@ -249,6 +252,7 @@ function setAssistantBusy(busy) {
   newFileForm.elements.name.disabled = busy;
   deleteButton.disabled = busy || !current || current === draft?.entry;
   downloadButton.disabled = busy || !draft;
+  shareButton.disabled = busy || !draft;
   refreshButton.disabled = busy || !draft;
   recopyButton.disabled = busy;
   if (busy) draftSelect.disabled = true;
@@ -273,6 +277,7 @@ function showDraft(next) {
   titleInput.disabled = false;
   titleInput.value = draft.title;
   downloadButton.disabled = false;
+  shareButton.disabled = false;
   refreshButton.disabled = false;
   panes.hidden = false;
   missing.hidden = true;
@@ -482,6 +487,41 @@ addEventListener('pagehide', () => {
     timer = 0;
     void persist();
   }
+});
+
+async function publishCurrentDraft() {
+  commitDraft();
+  const title = (titleInput.value || draft.title || '').trim().slice(0, 80) || draft.templateId;
+  const description = (template?.i18n?.['zh-CN']?.description || template?.description || '').slice(0, 160);
+  const payload = snapshotFromDraft({ ...draft, title }, { description });
+  const response = await fetch('/api/shares', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  let result = {};
+  try { result = await response.json(); } catch { result = {}; }
+  if (!response.ok) {
+    const error = new Error(result.error || 'store-failed');
+    error.code = result.error || 'store-failed';
+    throw error;
+  }
+  return result;
+}
+
+bindShareButton(shareButton, () => {
+  if (!draft || !template) return null;
+  const label = templateLabel(template);
+  return {
+    title: label,
+    text: template.i18n?.['zh-CN']?.description || template.description || '',
+    url: new URL(`/play/${encodeURIComponent(template.id)}`, location.origin).href,
+    image: template.cover ? new URL(template.cover, location.origin).href : '',
+    note: '上面的链接是模板的公开试玩页。',
+    publishLabel: '发布当前草稿',
+    publishHint: '草稿还在这台浏览器里。发布后会得到一个公开链接，拿到链接的人都能玩。模型密钥和模型配置不会上传。',
+    publish: publishCurrentDraft,
+  };
 });
 
 mountAssistant({
