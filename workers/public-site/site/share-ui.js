@@ -1,5 +1,5 @@
 import { paintPoster, posterContent } from './poster.mjs';
-import { isWeChatBrowser, shareActions, shareErrorText, wechatGuide } from './share.mjs';
+import { albumSavePlan, isWeChatBrowser, shareActions, shareErrorText, wechatGuide } from './share.mjs';
 
 let dialog = null;
 
@@ -61,18 +61,43 @@ async function renderPosterBlob(content) {
   throw new Error('poster');
 }
 
-function savePoster(url, filename) {
+function savePosterFile(blob, filename) {
+  const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
   link.download = filename;
   document.body.append(link);
   link.click();
   link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+function blobToDataUrl(blob) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
+
+async function uploadPoster(blob) {
+  try {
+    const response = await fetch('/api/posters', {
+      method: 'POST',
+      headers: { 'content-type': 'image/png' },
+      body: blob,
+    });
+    if (!response.ok) return '';
+    const body = await response.json();
+    return typeof body.url === 'string' && /^https?:\/\//i.test(body.url) ? body.url : '';
+  } catch {
+    return '';
+  }
 }
 
 export function openShareSheet(options) {
   const root = sheet();
-  if (root._posterUrl) URL.revokeObjectURL(root._posterUrl);
   let current = {
     title: options.title || document.title,
     text: options.text || '',
@@ -81,19 +106,12 @@ export function openShareSheet(options) {
   };
   let note = options.note || '拿到链接的人都能打开。';
   let published = false;
-  let posterUrl = '';
+  let imageUrl = '';
   let posterBlob = null;
   let posterName = 'opengame-poster.png';
   let posterKey = '';
   let posterError = '';
   let pendingKey = '';
-  root._posterUrl = '';
-
-  function rememberPoster(url) {
-    if (posterUrl && posterUrl !== url) URL.revokeObjectURL(posterUrl);
-    posterUrl = url;
-    root._posterUrl = url;
-  }
 
   async function ensurePoster() {
     const key = `${current.url}\n${current.title}\n${current.text}\n${current.image}`;
@@ -109,15 +127,16 @@ export function openShareSheet(options) {
     posterName = content.filename;
     try {
       const blob = await renderPosterBlob(content);
+      const hosted = await uploadPoster(blob);
       if (pendingKey !== key) return;
       posterBlob = blob;
       posterKey = key;
-      rememberPoster(URL.createObjectURL(blob));
+      imageUrl = hosted || await blobToDataUrl(blob);
     } catch {
       if (pendingKey !== key) return;
       posterBlob = null;
       posterKey = key;
-      rememberPoster('');
+      imageUrl = '';
       posterError = '海报没有生成，仍可以复制链接。';
     }
   }
@@ -136,18 +155,21 @@ export function openShareSheet(options) {
 
     const preview = document.createElement('div');
     preview.className = 'share-poster';
-    if (posterUrl) {
+    const savePlan = albumSavePlan({
+      userAgent: navigator.userAgent,
+      canShareImage: typeof navigator.share === 'function',
+      imageUrl,
+    });
+    if (imageUrl) {
       const image = document.createElement('img');
-      image.src = posterUrl;
+      image.src = imageUrl;
       image.alt = `海报：${current.title}`;
       image.width = 1080;
       image.height = 1440;
       preview.append(image);
       const press = document.createElement('p');
       press.className = 'share-poster-hint';
-      press.textContent = isWeChatBrowser(navigator.userAgent)
-        ? '长按海报，保存或发送给好友、群、朋友圈。'
-        : '这是竖版海报。保存后即可发送图片。';
+      press.textContent = savePlan.hint;
       preview.append(press);
     } else {
       const pending = document.createElement('p');
@@ -162,10 +184,39 @@ export function openShareSheet(options) {
     save.className = 'ui-button ui-button--primary';
     save.textContent = '保存海报';
     save.disabled = !posterBlob;
-    save.addEventListener('click', () => {
-      if (!posterUrl) return;
-      savePoster(posterUrl, posterName);
-      render('海报已开始保存。');
+    save.addEventListener('click', async () => {
+      if (!posterBlob) return;
+      const plan = albumSavePlan({
+        userAgent: navigator.userAgent,
+        canShareImage: typeof navigator.share === 'function',
+        imageUrl,
+      });
+      if (plan.mode === 'wechat-long-press') {
+        render(plan.status);
+        root.querySelector('.share-poster img')?.scrollIntoView({ block: 'center' });
+        return;
+      }
+      if (plan.mode === 'ios-share-sheet') {
+        const file = new File([posterBlob], posterName, { type: 'image/png' });
+        const payload = { files: [file], title: current.title, text: current.text };
+        try {
+          if (typeof navigator.canShare === 'function' && !navigator.canShare(payload)) {
+            savePosterFile(posterBlob, posterName);
+            render(albumSavePlan({ userAgent: navigator.userAgent, canShareImage: false, imageUrl }).status);
+            return;
+          }
+          await navigator.share(payload);
+          render(plan.status);
+        } catch (error) {
+          if (error?.name !== 'AbortError') {
+            savePosterFile(posterBlob, posterName);
+            render(albumSavePlan({ userAgent: navigator.userAgent, canShareImage: false, imageUrl }).status);
+          }
+        }
+        return;
+      }
+      savePosterFile(posterBlob, posterName);
+      render(plan.status);
     });
     actions.append(save);
     if (!isWeChatBrowser(navigator.userAgent) && typeof navigator.share === 'function') {

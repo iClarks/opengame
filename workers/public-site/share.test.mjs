@@ -311,6 +311,44 @@ test('publish rate limit and share routes stay closed', async () => {
   assert.equal((await worker.fetch(new Request(`${origin}/api/shares`, { method: 'GET' }), env)).status, 405);
 });
 
+test('a hosted poster is a real png URL for the phone album', async () => {
+  const missing = await worker.fetch(new Request(`${origin}/api/posters`, {
+    method: 'POST',
+    headers: { 'content-type': 'image/png' },
+    body: png,
+  }), page());
+  assert.equal(missing.status, 503);
+  assert.equal((await missing.json()).error, 'storage-unconfigured');
+
+  const store = bindings();
+  const env = page(store);
+  const textBody = await worker.fetch(new Request(`${origin}/api/posters`, {
+    method: 'POST',
+    headers: { 'content-type': 'image/png' },
+    body: 'not-a-png',
+  }), env);
+  assert.equal(textBody.status, 400);
+  assert.equal((await textBody.json()).error, 'invalid-poster');
+
+  const created = await worker.fetch(new Request(`${origin}/api/posters`, {
+    method: 'POST',
+    headers: { 'content-type': 'image/png' },
+    body: png,
+  }), env);
+  assert.equal(created.status, 201);
+  const posted = await created.json();
+  assert.match(posted.url, /^https:\/\/share\.example\/posters\/[A-Za-z0-9_-]{22}\.png$/);
+  const image = await worker.fetch(new Request(posted.url), env);
+  assert.equal(image.status, 200);
+  assert.equal(image.headers.get('content-type'), 'image/png');
+  assert.match(image.headers.get('content-disposition'), /^inline;/);
+  assert.equal(new Uint8Array(await image.arrayBuffer()).byteLength, png.byteLength);
+  const stored = [...store.objects.values()].map(bytes => new TextDecoder('utf-8', { fatal: false }).decode(bytes)).join('\n');
+  assert.equal(stored.includes('sk-'), false);
+  assert.equal(stored.includes('apiKey'), false);
+  assert.equal((await worker.fetch(new Request(`${origin}/posters/${'b'.repeat(22)}.png`), env)).status, 404);
+});
+
 test('the pages expose one share control', async () => {
   const gallery = await readFile(new URL('./site/index.html', import.meta.url), 'utf8');
   const player = await readFile(new URL('./site/player.html', import.meta.url), 'utf8');

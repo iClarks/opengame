@@ -565,6 +565,9 @@ html[data-theme="dark"] { color-scheme: dark; }
   object-fit: contain;
   border-radius: var(--motion-radius-xl);
   background: var(--motion-inset);
+  -webkit-touch-callout: default;
+  -webkit-user-select: auto;
+  user-select: auto;
 }
 .share-poster-hint {
   margin: var(--motion-space-8) 0 0;
