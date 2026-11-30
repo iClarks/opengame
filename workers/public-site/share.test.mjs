@@ -349,6 +349,18 @@ test('a hosted poster is a real png URL for the phone album', async () => {
   assert.equal((await worker.fetch(new Request(`${origin}/posters/${'b'.repeat(22)}.png`), env)).status, 404);
 });
 
+test('the play page initializes share state before the loader assigns it', async () => {
+  const source = await readFile(new URL('./site/site.js', import.meta.url), 'utf8');
+  const start = source.indexOf('function initPlayer');
+  const open = source.indexOf('async function open', start);
+  const assign = source.indexOf('shareTarget = {', start);
+  assert.ok(start >= 0 && open > start && assign > open);
+  assert.ok(source.indexOf('let shareTarget', start) < open);
+  assert.ok(source.indexOf('const shareButton', start) < open);
+  assert.equal(source.indexOf('let shareTarget', open), -1);
+  assert.equal(source.indexOf('const shareButton', open), -1);
+});
+
 test('the pages expose one share control', async () => {
   const gallery = await readFile(new URL('./site/index.html', import.meta.url), 'utf8');
   const player = await readFile(new URL('./site/player.html', import.meta.url), 'utf8');

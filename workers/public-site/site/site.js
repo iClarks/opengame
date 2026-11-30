@@ -239,6 +239,9 @@ function initPlayer() {
     return;
   }
   const id = match[1];
+  const shareButton = document.querySelector('#player-share');
+  let shareTarget = null;
+  bindShareButton(shareButton, () => shareTarget);
   let controller = new AbortController();
   addEventListener('pagehide', () => controller.abort(), { once: true });
 
@@ -269,10 +272,7 @@ function initPlayer() {
       note: '这是公开的试玩页。',
     };
     if (shareButton) shareButton.hidden = false;
-    const shareButton = document.querySelector('#player-share');
-  let shareTarget = null;
-  bindShareButton(shareButton, () => shareTarget);
-  const develop = document.querySelector('#player-develop');
+    const develop = document.querySelector('#player-develop');
     if (develop) {
       develop.hidden = false;
       develop.href = `/remix/${encodeURIComponent(game.id)}`;
