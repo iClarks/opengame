@@ -133,7 +133,7 @@ async function copySiteFiles(outDir) {
     if (!(await stat(source)).isFile()) continue;
     await copyFile(source, path.join(outDir, name));
   }
-  for (const name of ['unzip.mjs', 'zip-store.mjs', 'preview.mjs', 'drafts.mjs', 'model-proxy.mjs', 'models.mjs', 'agent.mjs', 'share.mjs', 'qr.mjs']) {
+  for (const name of ['unzip.mjs', 'zip-store.mjs', 'preview.mjs', 'drafts.mjs', 'model-proxy.mjs', 'models.mjs', 'agent.mjs', 'share.mjs', 'qr.mjs', 'poster.mjs']) {
     await copyFile(path.join(here, name), path.join(outDir, name));
   }
 }
@@ -227,7 +227,7 @@ export async function buildPublicSite({ root = repoRoot, outDir = path.join(repo
     await writeFile(path.join(staging, 'catalog.json'), JSON.stringify(catalog));
     const noCache = [
       '/sw.js', '/site.js', '/studio.js', '/assistant.js', '/share-ui.js', '/share-player.js',
-      '/unzip.mjs', '/zip-store.mjs', '/preview.mjs', '/drafts.mjs', '/share.mjs', '/qr.mjs',
+      '/unzip.mjs', '/zip-store.mjs', '/preview.mjs', '/drafts.mjs', '/share.mjs', '/qr.mjs', '/poster.mjs',
       '/model-proxy.mjs', '/models.mjs', '/agent.mjs',
       '/catalog.json', '/player.html', '/remix.html', '/share.html', '/index.html',
     ];

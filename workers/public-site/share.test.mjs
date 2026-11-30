@@ -116,9 +116,10 @@ test('share links, WeChat guidance, and page meta stay explicit', () => {
   assert.equal(isWeChatBrowser('Mozilla Chrome'), false);
   const inside = wechatGuide(true);
   assert.match(inside, /朋友圈/);
-  assert.match(inside, /发送给朋友/);
+  assert.match(inside, /长按/);
+  assert.match(inside, /好友/);
   assert.match(inside, /不能替你打开/);
-  assert.match(wechatGuide(false), /二维码/);
+  assert.match(wechatGuide(false), /海报/);
   assert.match(shareErrorText('secret-rejected'), /密钥/);
   assert.match(shareErrorText('storage-unconfigured'), /下载/);
 
@@ -324,7 +325,8 @@ test('the pages expose one share control', async () => {
   assert.match(share, /拿到这个链接的人都可以玩/);
   assert.match(ui, /navigator\.share/);
   assert.match(ui, /wechatGuide/);
-  assert.match(ui, /qrSvg/);
+  assert.match(ui, /保存海报/);
+  assert.match(ui, /分享海报/);
   assert.match(ui, /发布当前草稿/);
   assert.doesNotMatch(ui, /weixin:|wx-open-launch|openTag/i);
   assert.match(studio, /snapshotFromDraft/);
