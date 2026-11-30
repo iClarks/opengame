@@ -56,11 +56,11 @@ Responses are streamed back when the provider sends an event stream. The key is 
 
 ## Forward a page
 
-**转发** is on the gallery header, each game card, the play bar, the remix studio, and a published snapshot. The sheet is in Chinese.
+**转发** is on the gallery header, each game card, the play bar, the remix studio, and a published snapshot. The sheet is in Chinese and leads with a vertical poster, 1080×1440 (3:4). The picture has the cover when it loads, the title, a short description, a QR code of the public URL, and the words OpenGame plus the page’s host (on the live site, `game.loohcs.com`). If the cover is missing or the browser cannot draw it, the poster still finishes with large type and the same QR code. A title or description that looks like a model key is left off the picture.
 
-On a phone or browser that supports it, **用系统分享** calls the Web Share API. The system sheet can include WeChat and the other apps installed on that device. The page also always offers **复制链接**, a QR code, and intent links for 微博, QQ, X, Facebook, WhatsApp, Telegram, and email.
+**保存海报** downloads that PNG. On a phone whose share sheet can send a file, **分享海报** shares the image itself. **复制链接** and the 微博, QQ, X, Facebook, WhatsApp, Telegram, and email actions stay available underneath.
 
-In the WeChat in-app browser the page does not pretend it can open the friend picker or Moments. It tells the visitor to tap the top-right **···** menu and choose **发送给朋友** or **分享到朋友圈**, and it still offers copy and the QR code. There is no WeChat official-account JS-SDK and no `wx-open-launch` button: this repo has no app id or ticket server.
+In the WeChat in-app browser the page does not pretend it can open the friend picker or Moments. It tells the visitor to long-press the poster and save it or send it to 好友, a group, or 朋友圈, and it still mentions the top-right **···** menu. There is no WeChat official-account JS-SDK and no `wx-open-launch` button: this repo has no app id or ticket server.
 
 Sharing a template uses its public `/play/<id>` URL from a card or the play page. The remix page can forward that same play URL. A local draft has no public URL until it is published.
 
@@ -137,7 +137,7 @@ The command writes `dist/cloudflare/` and prints counts for included games and c
 Check the packaging without publishing:
 
 ```sh
-node --experimental-strip-types --test workers/public-site/public-site.test.mjs workers/public-site/remix.test.mjs workers/public-site/model-proxy.test.mjs workers/public-site/agent.test.mjs workers/public-site/share.test.mjs
+node --experimental-strip-types --test workers/public-site/public-site.test.mjs workers/public-site/remix.test.mjs workers/public-site/model-proxy.test.mjs workers/public-site/agent.test.mjs workers/public-site/share.test.mjs workers/public-site/poster.test.mjs
 ```
 
 Preview on this machine:

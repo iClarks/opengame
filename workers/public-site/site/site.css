@@ -491,7 +491,9 @@ html[data-theme="dark"] { color-scheme: dark; }
 
 .share-sheet {
   width: min(24rem, calc(100vw - 2rem));
+  max-height: min(44rem, calc(100dvh - 2rem));
   margin: auto;
+  overflow: auto;
   border: 0;
   border-radius: var(--motion-radius-xl);
   background: var(--motion-panel);
@@ -551,12 +553,23 @@ html[data-theme="dark"] { color-scheme: dark; }
   background: var(--motion-action);
   color: var(--motion-on-action);
 }
-.share-qr {
-  display: grid;
-  place-items: center;
-  margin-bottom: var(--motion-space-8);
+.share-poster {
+  width: min(100%, 18rem);
+  margin: 0 auto var(--motion-space-12);
 }
-.share-qr svg { width: min(100%, 220px); height: auto; }
+.share-poster img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 4;
+  object-fit: contain;
+  border-radius: var(--motion-radius-xl);
+  background: var(--motion-inset);
+}
+.share-poster-hint {
+  margin: var(--motion-space-8) 0 0;
+  text-align: center;
+}
 .share-status:empty { display: none; }
 
 @media (max-width: 1100px) {
