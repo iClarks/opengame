@@ -1,6 +1,7 @@
 import { bundleOrigin, bundlePrefix, bundleRoute, maxBundleBytes } from './constants.mjs';
 import { handleModelProxy } from './model-proxy.mjs';
 import { applyShareMeta, gameShareMeta, homeShareMeta } from './share.mjs';
+import { handlePosterRequest } from './posters.mjs';
 import { handleShareRequest } from './shares.mjs';
 
 export interface CatalogGame {
@@ -149,6 +150,8 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === '/api/model' || url.pathname === '/api/model/') return handleModelProxy(request);
+    const posterImage = await handlePosterRequest(request, env);
+    if (posterImage) return posterImage;
     const share = await handleShareRequest(request, env);
     if (share) return share;
     const bundle = bundlePath.exec(url.pathname);

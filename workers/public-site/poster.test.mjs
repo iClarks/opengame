@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { qrMatrix } from './qr.mjs';
 import { paintPoster, posterContent, posterHeight, posterPlan, posterWidth } from './poster.mjs';
+import { albumSavePlan } from './share.mjs';
 
 const url = 'https://game.loohcs.com/play/tidebreaker';
 
@@ -102,13 +103,53 @@ test('a missing cover still paints title, QR, and branding, and secrets stay off
   assert.match(hiddenWords, /OpenGame/);
 });
 
+test('saving a poster tells the truth about the photo album', () => {
+  const wechat = albumSavePlan({
+    userAgent: 'Mozilla/5.0 (iPhone) MicroMessenger/8.0',
+    canShareImage: true,
+    imageUrl: 'https://game.loohcs.com/posters/abcdefghijklmnopqrstuv.png',
+  });
+  assert.equal(wechat.mode, 'wechat-long-press');
+  assert.equal(wechat.claimsAlbum, false);
+  assert.equal(wechat.usesDownload, false);
+  assert.match(wechat.status, /长按海报/);
+  assert.match(wechat.status, /保存图片/);
+  assert.match(wechat.status, /相册/);
+
+  const iphone = albumSavePlan({
+    userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Version/17.0 Mobile/15E148 Safari/604.1',
+    canShareImage: true,
+    imageUrl: 'https://game.loohcs.com/posters/abcdefghijklmnopqrstuv.png',
+  });
+  assert.equal(iphone.mode, 'ios-share-sheet');
+  assert.equal(iphone.claimsAlbum, false);
+  assert.match(iphone.status, /存储图像/);
+  assert.match(iphone.status, /相册/);
+
+  const desktop = albumSavePlan({
+    userAgent: 'Mozilla/5.0 Chrome/120.0.0.0',
+    canShareImage: true,
+    imageUrl: 'https://game.loohcs.com/posters/abcdefghijklmnopqrstuv.png',
+  });
+  assert.equal(desktop.mode, 'download');
+  assert.equal(desktop.claimsAlbum, false);
+  assert.equal(desktop.usesDownload, true);
+  assert.match(desktop.status, /还没有放进相册/);
+});
+
 test('the share sheet saves and shares the poster image', async () => {
   const ui = await readFile(new URL('./site/share-ui.js', import.meta.url), 'utf8');
+  const css = await readFile(new URL('./site/site.css', import.meta.url), 'utf8');
   assert.match(ui, /保存海报/);
   assert.match(ui, /分享海报/);
+  assert.match(ui, /复制链接/);
   assert.match(ui, /files:\s*\[file\]/);
   assert.match(ui, /image\/png/);
-  assert.match(ui, /长按海报/);
-  assert.match(ui, /paintPoster/);
+  assert.match(ui, /\/api\/posters/);
+  assert.match(ui, /albumSavePlan/);
+  assert.match(ui, /image\.src = imageUrl/);
+  assert.match(css, /-webkit-touch-callout:\s*default/);
+  assert.doesNotMatch(ui, /已保存到相册|已放入相册/);
+  assert.doesNotMatch(ui, /image\.src = URL\.createObjectURL/);
   assert.doesNotMatch(ui, /weixin:|wx-open-launch|openTag/i);
 });

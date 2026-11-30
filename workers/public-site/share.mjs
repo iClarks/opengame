@@ -78,11 +78,53 @@ export function shareErrorText(code) {
   return shareErrors[code] || shareErrors['store-failed'];
 }
 
+export function isIosBrowser(userAgent = '') {
+  const ua = String(userAgent);
+  if (isWeChatBrowser(ua)) return false;
+  return /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && /Mobile/i.test(ua));
+}
+
+/** How 保存海报 should behave. A webpage cannot write the Photos library itself. */
+export function albumSavePlan({ userAgent = '', canShareImage = false, imageUrl = '' } = {}) {
+  const networkImage = /^https?:\/\//i.test(imageUrl);
+  if (isWeChatBrowser(userAgent)) {
+    return {
+      mode: 'wechat-long-press',
+      claimsAlbum: false,
+      usesDownload: false,
+      status: networkImage
+        ? '请长按海报，选择「保存图片」放入相册。也可以发给好友、群或朋友圈。'
+        : '请长按海报。若没有「保存图片」，用右上角「···」打开系统菜单，再选存储图像。',
+      hint: '长按海报，选择「保存图片」放入相册，或发送给好友、群、朋友圈。',
+    };
+  }
+  if (isIosBrowser(userAgent) && canShareImage) {
+    return {
+      mode: 'ios-share-sheet',
+      claimsAlbum: false,
+      usesDownload: false,
+      status: '已打开系统分享。请选择「存储图像」，图片才会进入相册。',
+      hint: '点「保存海报」，在系统菜单里选择「存储图像」。',
+    };
+  }
+  return {
+    mode: 'download',
+    claimsAlbum: false,
+    usesDownload: true,
+    status: networkImage
+      ? '已开始下载到文件，还没有放进相册。请长按海报，选择「保存图片」。'
+      : '已开始下载到文件，还没有放进相册。',
+    hint: networkImage
+      ? '长按海报可以选择「保存图片」，放进相册。'
+      : '点「保存海报」会下载到文件。手机上请长按图片，再选择保存到相册。',
+  };
+}
+
 export function wechatGuide(inWeChat) {
   if (inWeChat) {
-    return '长按下面的海报，保存图片，或发送给好友、群和朋友圈。网页不能替你打开好友列表。也可以点右上角「···」再转发。';
+    return '长按海报，选择「保存图片」即可放入相册，也可以发给好友、群或朋友圈。网页不能替你打开好友列表。';
   }
-  return '保存这张竖版海报，就能发到微信好友、微信群或朋友圈。手机上如果能发送图片，用「分享海报」。在微信里打开时，长按海报即可发送。';
+  return '点「保存海报」。苹果手机请在系统菜单里选择「存储图像」，图片才会进入相册。也可以长按海报保存。';
 }
 
 function encode(value) {

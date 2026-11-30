@@ -58,9 +58,15 @@ Responses are streamed back when the provider sends an event stream. The key is 
 
 **转发** is on the gallery header, each game card, the play bar, the remix studio, and a published snapshot. The sheet is in Chinese and leads with a vertical poster, 1080×1440 (3:4). The picture has the cover when it loads, the title, a short description, a QR code of the public URL, and the words OpenGame plus the page’s host (on the live site, `game.loohcs.com`). If the cover is missing or the browser cannot draw it, the poster still finishes with large type and the same QR code. A title or description that looks like a model key is left off the picture.
 
-**保存海报** downloads that PNG. On a phone whose share sheet can send a file, **分享海报** shares the image itself. **复制链接** and the 微博, QQ, X, Facebook, WhatsApp, Telegram, and email actions stay available underneath.
+The poster image is also uploaded to this site as `https://<host>/posters/<id>.png` when the share storage bindings exist, so the preview is a normal image address. **保存海报** does not write the Photos library by itself.
 
-In the WeChat in-app browser the page does not pretend it can open the friend picker or Moments. It tells the visitor to long-press the poster and save it or send it to 好友, a group, or 朋友圈, and it still mentions the top-right **···** menu. There is no WeChat official-account JS-SDK and no `wx-open-launch` button: this repo has no app id or ticket server.
+- In WeChat, the button asks the visitor to long-press that image and choose **保存图片**, which puts it in the phone album (相册). The same menu can send it to a friend, a group, or Moments.
+- On iPhone Safari, the button opens the system share sheet and tells the visitor to choose **存储图像**. That is the step that saves into the album. Choosing another app does not.
+- On other browsers, the button downloads a file. The sheet says the file is in Downloads or Files, and that it is not in the album yet. Long-press **保存图片** is the album path when the hosted image loaded.
+
+**分享海报**, **复制链接**, and the 微博, QQ, X, Facebook, WhatsApp, Telegram, and email actions stay available. The sheet never says the poster is already in the album after a file download.
+
+In the WeChat in-app browser the page does not pretend it can open the friend picker or Moments. There is no WeChat official-account JS-SDK and no `wx-open-launch` button: this repo has no app id or ticket server. A poster image is public to anyone with its URL. It is the picture only, and it uses the same KV and R2 bindings as remix snapshots. If those bindings are missing, the preview falls back to a data URL and the album hint says long-press may not offer **保存图片**.
 
 Sharing a template uses its public `/play/<id>` URL from a card or the play page. The remix page can forward that same play URL. A local draft has no public URL until it is published.
 
@@ -192,6 +198,8 @@ If the script name `opengame` is already used in the account, rename `name` in `
 | `/s/<id>` | A published remix snapshot. Anyone with the link can play |
 | `/s/<id>/cover` | Cover image for that snapshot, when it has one |
 | `/s/<id>/files/<path>` | One file from that snapshot. Not an open proxy |
+| `POST /api/posters` | Stores one poster PNG and returns its public image URL. Fails with 503 when `SHARES` or `SHARE_BUCKET` is missing |
+| `/posters/<id>.png` | That poster image, so a phone can long-press it into the album |
 | `POST /api/shares` | Publishes one remix snapshot. Fails with 503 when `SHARES` or `SHARE_BUCKET` is missing |
 | `GET /api/shares/<id>` | Title, file list, and public URL for one snapshot. No model keys |
 | `POST /api/model` | Forwards one chat request to an allowlisted model host. The key is not stored |
